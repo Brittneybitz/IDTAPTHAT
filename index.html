@@ -1,0 +1,3409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>idtapthat ✨</title>
+  <meta name="description" content="idtapthat — Andrey & Brittney interactive wheel, dice, combo, and custom list app." />
+  <meta property="og:title" content="idtapthat" />
+  <meta property="og:description" content="Andrey & Brittney • Tap, Spin & Play" />
+  <meta property="og:type" content="website" />
+  <meta name="theme-color" content="#120616" />
+  <style>
+    :root {
+      --bg-deep: #14061c;
+      --bg-plum: #280c36;
+      --ink: #1a0621;
+      --cream: #fff2e6;
+      --card-bg: rgba(31, 9, 41, 0.92);
+      --card-border: #ff8fb8;
+      --pink: #ff5590;
+      --rose: #ff99be;
+      --gold: #ffca4d;
+      --ruby: #cf2357;
+      --violet: #6d28a8;
+      --text: #fff5ec;
+      --muted: #d8aec9;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: "Trebuchet MS", "Hiragino Maru Gothic ProN", "Segoe UI", system-ui, sans-serif;
+      color: var(--text);
+      background-color: var(--bg-deep);
+      background-image:
+        radial-gradient(circle at 20% 14%, rgba(255, 85, 144, 0.22) 0%, transparent 45%),
+        radial-gradient(circle at 82% 82%, rgba(255, 202, 77, 0.14) 0%, transparent 42%),
+        linear-gradient(180deg, #210a30 0%, #15061e 55%, #0e0415 100%);
+      background-attachment: fixed;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Subtle Retro CRT Scanlines + Halftone Screen Texture */
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 30;
+      background-image:
+        repeating-linear-gradient(
+          0deg,
+          rgba(255, 240, 226, 0.025) 0px,
+          rgba(255, 240, 226, 0.025) 1px,
+          transparent 1px,
+          transparent 3px
+        );
+      opacity: 0.72;
+    }
+
+    /* Ambient Bokeh Orbs & Subtle Halftone Field */
+    .bokeh-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+      background-image: radial-gradient(rgba(255, 143, 184, 0.085) 1.2px, transparent 1.2px);
+      background-size: 22px 22px;
+    }
+
+    .aurora-mesh {
+      position: absolute;
+      inset: -40%;
+      opacity: 0.1;
+      background: conic-gradient(
+        from 0deg at 50% 50%,
+        #ff3d82 0deg,
+        transparent 60deg,
+        #ffb703 135deg,
+        transparent 210deg,
+        #8a2be2 280deg,
+        transparent 335deg,
+        #ff3d82 360deg
+      );
+      filter: blur(80px);
+      animation: spinSlow 36s linear infinite;
+      transition: opacity 0.6s ease;
+    }
+
+    .bokeh-layer.celebrate .aurora-mesh {
+      opacity: 0.28;
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(56px);
+      opacity: 0.26;
+      animation: floatOrb 14s ease-in-out infinite alternate;
+      transition: opacity 0.5s ease;
+    }
+
+    .bokeh-layer.celebrate .orb {
+      opacity: 0.42;
+    }
+
+    .orb-1 {
+      width: 260px;
+      height: 260px;
+      background: #ff2e88;
+      top: -65px;
+      left: -65px;
+      animation-duration: 15s;
+    }
+
+    .orb-2 {
+      width: 220px;
+      height: 220px;
+      background: #ffb703;
+      top: 16%;
+      right: -72px;
+      animation-name: floatOrbAlt;
+      animation-duration: 12s;
+    }
+
+    .orb-3 {
+      width: 300px;
+      height: 300px;
+      background: #9b22d8;
+      bottom: -90px;
+      left: 8%;
+      animation-duration: 17s;
+    }
+
+    .orb-4 {
+      width: 190px;
+      height: 190px;
+      background: #ff6b6b;
+      bottom: 18%;
+      right: 6%;
+      animation-name: floatOrbAlt;
+      animation-duration: 14s;
+    }
+
+    @keyframes floatOrb {
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      50% { transform: translate3d(24px, -14px, 0) scale(1.08); }
+      100% { transform: translate3d(-14px, 22px, 0) scale(0.96); }
+    }
+
+    @keyframes floatOrbAlt {
+      0% { transform: translate3d(0, 0, 0) scale(1.04); }
+      50% { transform: translate3d(-26px, 20px, 0) scale(0.94); }
+      100% { transform: translate3d(18px, -24px, 0) scale(1.1); }
+    }
+
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes shimmerBg {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    @keyframes cursorBlink {
+      0%, 49% { opacity: 1; transform: translateY(0); }
+      50%, 100% { opacity: 0.25; transform: translateY(3px); }
+    }
+
+    /* Layout */
+    .app {
+      position: relative;
+      z-index: 1;
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 18px 14px 48px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.88rem;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      text-transform: lowercase;
+      color: var(--cream);
+      text-shadow:
+        2px 2px 0 #cf2357,
+        4px 4px 0 #4d0b34,
+        0 0 18px rgba(255, 85, 144, 0.48);
+    }
+
+    .brand span {
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--gold);
+      margin-top: 2px;
+      text-shadow: 1px 1px 0 #1a0621;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      background: #381045;
+      border: 2px solid var(--card-border);
+      color: var(--cream);
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 3px 0 #16041e, inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background: #4b155b;
+      border-color: var(--gold);
+    }
+
+    .icon-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #16041e;
+    }
+
+    /* Tabs — Retro Arcade Menu Strip */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+      background: #1b0724;
+      border: 2px solid var(--card-border);
+      border-radius: 12px;
+      padding: 5px;
+      margin-bottom: 13px;
+      box-shadow: 0 4px 0 #120319, inset 0 0 0 2px #361042;
+    }
+
+    .tab-btn {
+      border: 2px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 800;
+      font-size: 0.72rem;
+      padding: 9px 2px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    @media (min-width: 460px) {
+      .tabs {
+        gap: 6px;
+      }
+      .tab-btn {
+        font-size: 0.82rem;
+        padding: 9px 5px;
+      }
+    }
+
+    .tab-btn:hover {
+      color: var(--cream);
+      background: rgba(255, 143, 184, 0.12);
+    }
+
+    .tab-btn.active {
+      background: var(--pink);
+      border-color: var(--cream);
+      color: var(--cream);
+      box-shadow: 0 3px 0 #700d39;
+      text-shadow: 1px 1px 0 #5b092d;
+      transform: translateY(-1px);
+    }
+
+    /* Cards — Classic Double-Bordered Visual Novel Dialog Frames */
+    .card {
+      background: var(--card-bg);
+      border: 2px solid var(--card-border);
+      border-radius: 14px;
+      padding: 15px;
+      box-shadow:
+        inset 0 0 0 2px #3a1246,
+        0 5px 0 #14041b,
+        0 14px 28px rgba(0, 0, 0, 0.56);
+      margin-bottom: 14px;
+    }
+
+    /* Top & Bottom Card */
+    .tb-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .tb-badges {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 210px;
+    }
+
+    .tb-pill {
+      flex: 1;
+      background: #2b0d36;
+      border: 2px solid var(--gold);
+      border-radius: 10px;
+      padding: 8px 10px;
+      text-align: center;
+      box-shadow: 0 3px 0 #14041b, inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .tb-pill.pop {
+      animation: popBadge 0.34s cubic-bezier(0.16, 1, 0.3, 1);
+      background: #481554;
+    }
+
+    @keyframes popBadge {
+      0% { transform: scale(0.92); }
+      45% { transform: scale(1.07); }
+      100% { transform: scale(1); }
+    }
+
+    .tb-label {
+      display: block;
+      font-size: 0.66rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--gold);
+      margin-bottom: 2px;
+      text-shadow: 1px 1px 0 #16041e;
+    }
+
+    .tb-name {
+      font-size: 1.06rem;
+      font-weight: 900;
+      color: var(--cream);
+      text-shadow: 1px 1px 0 #16041e;
+    }
+
+    .tb-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .btn-small {
+      border: 2px solid var(--rose);
+      background: #4c1452;
+      color: var(--cream);
+      font-weight: 800;
+      font-size: 0.8rem;
+      padding: 8px 12px;
+      border-radius: 9px;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 3px 0 #180520, inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.15s ease;
+    }
+
+    .btn-small:hover {
+      background: #671c6c;
+      border-color: var(--gold);
+    }
+
+    .btn-small:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #180520;
+    }
+
+    /* Views */
+    .view {
+      display: none;
+    }
+
+    .view.active {
+      display: block;
+      animation: fadeIn 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translate3d(0, 8px, 0) scale(0.985); }
+      to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+
+    /* Mechanical Arcade Wheel Stage */
+    .wheel-stage {
+      position: relative;
+      width: min(88vw, 378px);
+      aspect-ratio: 1 / 1;
+      margin: 12px auto 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .wheel-glow {
+      position: absolute;
+      inset: 6px;
+      border-radius: 50%;
+      background: rgba(255, 85, 144, 0.14);
+      filter: blur(18px);
+      pointer-events: none;
+      opacity: 0.55;
+      transition: opacity 0.3s ease;
+    }
+
+    .wheel-glow.spinning {
+      opacity: 0.9;
+    }
+
+    #wheelCanvas {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 50%;
+      cursor: pointer;
+      box-shadow:
+        0 8px 0 #16041f,
+        0 18px 34px rgba(0, 0, 0, 0.68);
+    }
+
+    /* Mechanical Hinged Flapper Pointer */
+    .pointer {
+      position: absolute;
+      top: -15px;
+      left: 50%;
+      transform: translateX(-50%) rotate(0deg);
+      transform-origin: 50% 13px;
+      width: 40px;
+      height: 52px;
+      z-index: 6;
+      pointer-events: none;
+      filter: drop-shadow(0 4px 0 rgba(20, 4, 27, 0.9));
+      transition: transform 0.06s ease-out;
+    }
+
+    .pointer.tick {
+      transform: translateX(-50%) rotate(-24deg);
+    }
+
+    /* Playable wheel remains completely clean and unobstructed */
+
+    /* Flat Cel-Shaded Ruby & Brass Arcade Center Cap */
+    .spin-hub {
+      position: absolute;
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      border: 4px solid #1a0621;
+      background: #cf2357;
+      color: var(--cream);
+      font-weight: 900;
+      font-size: 0.96rem;
+      letter-spacing: 0.09em;
+      text-shadow: 2px 2px 0 #4d0724;
+      cursor: pointer;
+      z-index: 7;
+      box-shadow:
+        0 0 0 4px var(--gold),
+        0 0 0 7px #1a0621,
+        inset 0 6px 0 rgba(255, 165, 195, 0.45),
+        inset 0 -6px 0 rgba(88, 6, 36, 0.6);
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .spin-hub:hover:not(:disabled) {
+      background: #e62f67;
+    }
+
+    .spin-hub:active {
+      transform: scale(0.92);
+    }
+
+    .spin-hub:disabled {
+      opacity: 0.85;
+      cursor: wait;
+    }
+
+    /* Primary Arcade Push Buttons */
+    .btn-primary {
+      width: 100%;
+      border: 2px solid var(--cream);
+      border-radius: 12px;
+      padding: 13px 18px;
+      font-size: 1.04rem;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      color: var(--cream);
+      text-shadow: 2px 2px 0 #660a33;
+      background: linear-gradient(180deg, #ff6da0 0%, #e02964 58%, #bd194d 100%);
+      cursor: pointer;
+      box-shadow:
+        0 5px 0 #5b082c,
+        0 10px 20px rgba(0, 0, 0, 0.45),
+        inset 0 2px 0 rgba(255, 255, 255, 0.35);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.08);
+    }
+
+    .btn-primary:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 #5b082c, 0 4px 10px rgba(0, 0, 0, 0.4);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.72;
+      cursor: wait;
+    }
+
+    /* Classic Visual-Novel Winner Dialog Box */
+    .result-banner {
+      position: relative;
+      margin-top: 14px;
+      text-align: center;
+      background: #23092f;
+      border: 2px solid var(--gold);
+      border-radius: 12px;
+      padding: 15px 16px 18px;
+      box-shadow: inset 0 0 0 2px #471555, 0 4px 0 #14041b;
+    }
+
+    .result-banner::after {
+      content: "▼";
+      position: absolute;
+      right: 12px;
+      bottom: 6px;
+      font-size: 0.72rem;
+      color: var(--gold);
+      animation: cursorBlink 0.9s steps(2, start) infinite;
+    }
+
+    .result-banner.win {
+      animation: popBadge 0.38s cubic-bezier(0.16, 1, 0.3, 1);
+      background: #350f43;
+      border-color: var(--cream);
+    }
+
+    .result-label {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--gold);
+      margin-bottom: 4px;
+      text-shadow: 1px 1px 0 #14041b;
+    }
+
+    .result-value {
+      font-size: 1.45rem;
+      font-weight: 900;
+      color: var(--cream);
+      text-shadow: 2px 2px 0 #4d0b34;
+    }
+
+    /* 4-Die Grid */
+    .dice-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    @media (min-width: 520px) {
+      .dice-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .die-card {
+      background: #2f0e3b;
+      border: 2px solid var(--card-border);
+      border-radius: 12px;
+      padding: 13px 8px;
+      text-align: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      box-shadow: inset 0 0 0 2px #451553, 0 4px 0 #14041b;
+      transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.12s ease, background 0.15s ease;
+    }
+
+    .die-card:hover {
+      border-color: var(--gold);
+      background: #3d134b;
+      transform: translateY(-2px);
+    }
+
+    .die-card:active {
+      transform: translateY(3px);
+      box-shadow: inset 0 0 0 2px #451553, 0 1px 0 #14041b;
+    }
+
+    .die-card.rolling {
+      animation: tumble 0.45s cubic-bezier(.36, .07, .19, .97);
+      border-color: var(--cream);
+      background: #53175e;
+    }
+
+    @keyframes tumble {
+      0% { transform: rotate(0deg) scale(1); }
+      25% { transform: rotate(-11deg) scale(0.9); }
+      50% { transform: rotate(11deg) scale(1.08); }
+      75% { transform: rotate(-6deg) scale(0.96); }
+      100% { transform: rotate(0deg) scale(1); }
+    }
+
+    .die-type {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .die-face {
+      min-height: 50px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .swatch {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      display: inline-block;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+    }
+
+    .die-hint {
+      font-size: 0.65rem;
+      color: rgba(255, 209, 102, 0.82);
+      margin-top: 6px;
+    }
+
+    /* Lick Dice Section */
+    .lick-heading {
+      text-align: center;
+      margin: 0 0 12px;
+    }
+
+    .lick-heading h2 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 800;
+      background: linear-gradient(95deg, #ffe5ec, #ff7ab8, #ffd166);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .lick-heading p {
+      margin: 3px 0 0;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .lick-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .lick-grid .lick-spot-card {
+      grid-column: 1 / -1;
+    }
+
+    @media (min-width: 520px) {
+      .lick-grid {
+        grid-template-columns: 1fr 1.2fr 1fr;
+      }
+      .lick-grid .lick-spot-card {
+        grid-column: auto;
+      }
+    }
+
+    .lick-grid .die-card {
+      padding: 15px 10px;
+      background: #360f42;
+      border-color: var(--rose);
+    }
+
+    .lick-grid .die-face {
+      min-height: 52px;
+      font-size: 1.18rem;
+    }
+
+    .lick-options {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 0.74rem;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+
+    /* Combo Card */
+    .combo-grid {
+      display: grid;
+      gap: 10px;
+      margin-top: 13px;
+    }
+
+    .combo-item {
+      background: #270b33;
+      border: 2px solid rgba(255, 143, 184, 0.45);
+      border-radius: 10px;
+      padding: 11px 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 3px 0 #14041b;
+      transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .combo-item.pop {
+      animation: popBadge 0.34s cubic-bezier(0.16, 1, 0.3, 1);
+      border-color: var(--gold);
+      background: #3d124c;
+    }
+
+    .combo-k {
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gold);
+    }
+
+    .combo-v {
+      font-size: 1rem;
+      font-weight: 800;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      text-align: right;
+    }
+
+    /* Edit View */
+    .edit-pills {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    @media (min-width: 480px) {
+      .edit-pills {
+        grid-template-columns: repeat(6, 1fr);
+      }
+    }
+
+    .edit-pill {
+      border: 2px solid var(--ink);
+      background: #3a1247;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 8px 6px;
+      border-radius: 9px;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 3px 0 #14041b, inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.15s ease, color 0.15s ease;
+    }
+
+    .edit-pill:hover {
+      color: var(--cream);
+      background: #4f185f;
+    }
+
+    .edit-pill:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #14041b;
+    }
+
+    .edit-pill.active {
+      background: #cf2357;
+      border-color: var(--gold);
+      color: var(--cream);
+      box-shadow: 0 3px 0 #14041b, inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+
+    .add-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .edit-extra {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      padding: 8px 11px;
+      border-radius: 10px;
+      background: #1b0724;
+      border: 2px solid var(--card-border);
+      box-shadow: 0 3px 0 #14041b;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .edit-extra.show {
+      display: flex;
+    }
+
+    .edit-extra input[type="color"] {
+      width: 36px;
+      height: 30px;
+      padding: 0;
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      border-radius: 8px;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .edit-extra input[type="text"] {
+      width: 56px;
+      background: rgba(15, 4, 20, 0.85);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      color: #fff;
+      padding: 5px 8px;
+      text-align: center;
+      font-size: 1rem;
+      outline: none;
+    }
+
+    .edit-extra label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .item-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .item-label .swatch {
+      width: 15px;
+      height: 15px;
+      border-width: 1.5px;
+      flex-shrink: 0;
+    }
+
+    .add-row input {
+      flex: 1;
+      background: #16051e;
+      border: 2px solid var(--card-border);
+      border-radius: 10px;
+      color: var(--cream);
+      padding: 11px 13px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      outline: none;
+      box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.45);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .add-row input:focus {
+      border-color: var(--gold);
+      box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.45), 0 0 0 2px rgba(255, 202, 77, 0.3);
+    }
+
+    .edit-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+      min-height: 18px;
+    }
+
+    .edit-note {
+      color: var(--gold);
+      font-weight: 600;
+    }
+
+    .item-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 310px;
+      overflow-y: auto;
+      margin-bottom: 12px;
+      padding-right: 2px;
+    }
+
+    .item-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #2c0d39;
+      border: 2px solid var(--ink);
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 0.93rem;
+      font-weight: 700;
+      box-shadow: 0 2px 0 #14041b, inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .del-btn {
+      background: #8f183d;
+      border: 2px solid var(--ink);
+      color: var(--cream);
+      border-radius: 8px;
+      padding: 4px 10px;
+      cursor: pointer;
+      font-weight: 800;
+      box-shadow: 0 2px 0 #14041b;
+      transition: background 0.15s ease, transform 0.1s ease, box-shadow 0.1s ease;
+    }
+
+    .del-btn:hover:not(:disabled) {
+      background: #cf2357;
+    }
+
+    .del-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 0 0 #14041b;
+    }
+
+    .del-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    /* Confetti Canvas */
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 70;
+    }
+
+    /* Spicy Sultry Full-Screen Title Overlay */
+    .title-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #100314;
+      overflow: hidden;
+      opacity: 1;
+      visibility: visible;
+      transform: scale(1);
+      transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+                  visibility 0.42s ease;
+    }
+
+    .title-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      transform: scale(1.06);
+      pointer-events: none;
+    }
+
+    .title-bg-blur {
+      position: absolute;
+      inset: -12%;
+      width: 124%;
+      height: 124%;
+      object-fit: cover;
+      filter: blur(28px) brightness(0.45) saturate(1.25);
+      pointer-events: none;
+      transform: scale(1.04);
+    }
+
+    .title-frame {
+      position: relative;
+      width: 100%;
+      max-width: 520px;
+      height: 100%;
+      overflow: hidden;
+      box-shadow: 0 0 60px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 190, 92, 0.25);
+    }
+
+    @media (min-width: 580px) {
+      .title-frame {
+        width: min(100vw, 56.25vh);
+      }
+    }
+
+    .title-art-wrap {
+      position: absolute;
+      inset: 0;
+      animation: titleArtBreath 12s ease-in-out infinite alternate;
+      transform-origin: center center;
+    }
+
+    .title-art {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center center;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    .title-slime-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center center;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    @keyframes titleArtBreath {
+      0% { transform: scale(1); }
+      100% { transform: scale(1.045); }
+    }
+
+    .title-scrim {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse at 50% 24%, rgba(255, 120, 40, 0.16) 0%, transparent 48%),
+        linear-gradient(
+          to bottom,
+          rgba(16, 3, 20, 0.56) 0%,
+          rgba(16, 3, 20, 0.04) 16%,
+          rgba(16, 3, 20, 0.04) 64%,
+          rgba(14, 3, 18, 0.82) 79%,
+          rgba(12, 2, 16, 0.98) 92%,
+          rgba(12, 2, 16, 1) 100%
+        );
+    }
+
+    .title-embers {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 2;
+    }
+
+    .ember {
+      position: absolute;
+      bottom: -36px;
+      font-size: 1.35rem;
+      line-height: 1;
+      opacity: 0;
+      filter: drop-shadow(0 0 10px rgba(255, 90, 120, 0.85));
+      animation: emberRise var(--dur, 7s) linear var(--delay, 0s) infinite;
+      will-change: transform, opacity;
+    }
+
+    .ember.lg { font-size: 1.8rem; }
+    .ember.sm { font-size: 1.05rem; }
+
+    @keyframes emberRise {
+      0% {
+        transform: translate3d(0, 0, 0) scale(0.7) rotate(-10deg);
+        opacity: 0;
+      }
+      12% {
+        opacity: 0.92;
+      }
+      55% {
+        opacity: 0.78;
+        transform: translate3d(var(--drift, 24px), -48vh, 0) scale(1.06) rotate(10deg);
+      }
+      88% {
+        opacity: 0.35;
+      }
+      100% {
+        transform: translate3d(calc(var(--drift, 24px) * -0.5), -104vh, 0) scale(0.85) rotate(-14deg);
+        opacity: 0;
+      }
+    }
+
+    .title-topbar {
+      position: absolute;
+      top: max(12px, env(safe-area-inset-top));
+      left: 14px;
+      right: 14px;
+      z-index: 4;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .age-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 9px;
+      background: rgba(24, 5, 24, 0.86);
+      border: 2px solid rgba(255, 110, 145, 0.65);
+      box-shadow: 0 3px 0 #140318, 0 0 14px rgba(255, 65, 115, 0.3);
+      color: #ff9bbd;
+      font-size: 0.72rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .title-bottom {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 4;
+      padding: 14px 16px max(18px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .title-tagline {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.74rem;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #ffe3a8;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9), 0 0 12px rgba(255, 120, 40, 0.65);
+    }
+
+    .title-start-btn {
+      position: relative;
+      width: min(92%, 340px);
+      padding: 15px 22px;
+      border-radius: 999px;
+      border: 3px solid #ffe49c;
+      background: linear-gradient(135deg, #b81144 0%, #ff3b7f 48%, #ff7b1c 100%);
+      color: #fff9f2;
+      font-size: 1.12rem;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      text-shadow: 0 2px 0 #4a071f, 0 0 12px rgba(255, 220, 120, 0.6);
+      cursor: pointer;
+      box-shadow:
+        0 5px 0 #3f061c,
+        0 0 24px rgba(255, 92, 48, 0.72),
+        0 0 42px rgba(255, 59, 127, 0.45),
+        inset 0 2px 0 rgba(255, 244, 210, 0.6);
+      animation: startPulse 2.1s ease-in-out infinite;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .title-start-btn:hover {
+      filter: brightness(1.08);
+    }
+
+    .title-start-btn:active {
+      transform: translateY(3px) scale(0.98);
+      box-shadow:
+        0 2px 0 #3f061c,
+        0 0 18px rgba(255, 92, 48, 0.65);
+    }
+
+    @keyframes startPulse {
+      0%, 100% {
+        box-shadow:
+          0 5px 0 #3f061c,
+          0 0 22px rgba(255, 92, 48, 0.65),
+          0 0 38px rgba(255, 59, 127, 0.42),
+          inset 0 2px 0 rgba(255, 244, 210, 0.6);
+      }
+      50% {
+        box-shadow:
+          0 5px 0 #3f061c,
+          0 0 32px rgba(255, 165, 56, 0.92),
+          0 0 54px rgba(255, 59, 127, 0.65),
+          inset 0 2px 0 rgba(255, 244, 210, 0.75);
+      }
+    }
+
+    .title-quick-nav {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+
+    .title-quick-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 8px 4px;
+      border-radius: 999px;
+      border: 2px solid rgba(255, 202, 112, 0.78);
+      background: linear-gradient(180deg, rgba(58, 12, 52, 0.94) 0%, rgba(28, 5, 32, 0.96) 100%);
+      color: #fff3e6;
+      font-size: 0.66rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #140318, inset 0 1px 0 rgba(255, 224, 170, 0.25);
+      transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .title-quick-btn .q-ico {
+      font-size: 0.98rem;
+      line-height: 1;
+    }
+
+    .title-quick-btn:hover {
+      border-color: #ffe7a3;
+      background: linear-gradient(180deg, rgba(96, 18, 72, 0.96) 0%, rgba(44, 8, 42, 0.98) 100%);
+    }
+
+    .title-quick-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #140318;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .aurora-mesh, .orb, .wheel-glow, .spin-hub, .brand h1, .btn-primary,
+      .title-art-wrap, .ember, .title-start-btn {
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="bokeh-layer" id="bokehLayer" aria-hidden="true">
+    <div class="aurora-mesh"></div>
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    <div class="orb orb-4"></div>
+  </div>
+  <canvas id="confettiCanvas" aria-hidden="true"></canvas>
+
+  <!-- Spicy Sultry Title Screen -->
+  <div class="title-screen" id="titleScreen" role="dialog" aria-modal="true" aria-label="idtapthat Title Screen">
+    <img class="title-bg-blur" src="/assets/aistudio/1798344538398_75f0c2ae.jpg" alt="" aria-hidden="true" />
+    <div class="title-frame">
+      <div class="title-art-wrap">
+        <img class="title-art" src="/assets/aistudio/1798344538398_75f0c2ae.jpg" alt="idtapthat — The Ultimate Bedroom Game for Andrey &amp; Brittney" />
+        <!-- Animated glossy translucent slimy drooping canvas (Title Screen wheel only) -->
+        <canvas class="title-slime-canvas" id="titleSlimeCanvas" width="756" height="1344" aria-hidden="true"></canvas>
+      </div>
+      <div class="title-scrim" aria-hidden="true"></div>
+      <div class="title-embers" aria-hidden="true">
+        <span class="ember lg" style="left:6%;  --dur:6.4s; --delay:-0.8s; --drift:18px;">🔥</span>
+        <span class="ember"    style="left:16%; --dur:7.6s; --delay:-3.2s; --drift:-22px;">💖</span>
+        <span class="ember sm" style="left:26%; --dur:6.1s; --delay:-1.9s; --drift:14px;">✨</span>
+        <span class="ember lg" style="left:38%; --dur:7.2s; --delay:-4.6s; --drift:-18px;">❤️‍🔥</span>
+        <span class="ember"    style="left:50%; --dur:6.8s; --delay:-2.5s; --drift:26px;">🔥</span>
+        <span class="ember sm" style="left:61%; --dur:7.8s; --delay:-5.1s; --drift:-20px;">💋</span>
+        <span class="ember"    style="left:72%; --dur:6.3s; --delay:-1.4s; --drift:20px;">💗</span>
+        <span class="ember lg" style="left:84%; --dur:7.0s; --delay:-3.8s; --drift:-24px;">🔥</span>
+        <span class="ember sm" style="left:92%; --dur:6.7s; --delay:-2.9s; --drift:-12px;">✨</span>
+        <span class="ember"    style="left:12%; --dur:8.2s; --delay:-5.5s; --drift:28px;">❤️‍🔥</span>
+        <span class="ember sm" style="left:44%; --dur:7.4s; --delay:-6.0s; --drift:16px;">💕</span>
+        <span class="ember"    style="left:78%; --dur:8.0s; --delay:-0.4s; --drift:-16px;">🔥</span>
+      </div>
+
+      <div class="title-topbar">
+        <div class="age-badge">🔥 18+ • Couples Edition</div>
+        <button id="titleMuteBtn" class="icon-btn" type="button" aria-label="Toggle Sound">🔊 On</button>
+      </div>
+
+      <div class="title-bottom">
+        <div class="title-tagline">🔥 Spin • Roll • Lick • Dare • Play ❤️‍🔥</div>
+        <button id="titleStartBtn" class="title-start-btn" type="button">🔥 Tap To Play ❤️</button>
+        <div class="title-quick-nav" aria-label="Jump straight to mode">
+          <button class="title-quick-btn" data-jump="wheelView" type="button"><span class="q-ico">🎡</span><span>Wheel</span></button>
+          <button class="title-quick-btn" data-jump="diceView" type="button"><span class="q-ico">🎲</span><span>Dice</span></button>
+          <button class="title-quick-btn" data-jump="lickView" type="button"><span class="q-ico">👅</span><span>Lick</span></button>
+          <button class="title-quick-btn" data-jump="comboView" type="button"><span class="q-ico">🔥</span><span>Combo</span></button>
+          <button class="title-quick-btn" data-jump="editView" type="button"><span class="q-ico">✏️</span><span>Edit</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="app">
+    <header>
+      <div class="brand">
+        <h1>idtapthat</h1>
+        <span>Andrey &amp; Brittney • Tap, Spin &amp; Play</span>
+      </div>
+      <div class="header-actions">
+        <button id="showTitleBtn" class="icon-btn" type="button" aria-label="Open Title Screen">🔥 Title</button>
+        <button id="muteBtn" class="icon-btn" type="button" aria-label="Toggle Sound">🔊 On</button>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist" aria-label="Modes">
+      <button class="tab-btn active" data-tab="wheelView" type="button" role="tab" aria-selected="true">🎡 Wheel</button>
+      <button class="tab-btn" data-tab="diceView" type="button" role="tab" aria-selected="false">🎲 Dice</button>
+      <button class="tab-btn" data-tab="lickView" type="button" role="tab" aria-selected="false">👅 Lick</button>
+      <button class="tab-btn" data-tab="comboView" type="button" role="tab" aria-selected="false">🔥 Combo</button>
+      <button class="tab-btn" data-tab="editView" type="button" role="tab" aria-selected="false">✏️ Edit</button>
+    </nav>
+
+    <!-- Dedicated Top & Bottom Section -->
+    <section class="card tb-card" aria-label="Who is on top and bottom">
+      <div class="tb-badges">
+        <div class="tb-pill" id="topPill">
+          <span class="tb-label">Top</span>
+          <span class="tb-name" id="topName">Brittney</span>
+        </div>
+        <div class="tb-pill" id="bottomPill">
+          <span class="tb-label">Bottom</span>
+          <span class="tb-name" id="bottomName">Andrey</span>
+        </div>
+      </div>
+      <div class="tb-actions">
+        <button id="swapTbBtn" class="btn-small" type="button">⇄ Swap</button>
+        <button id="randTbBtn" class="btn-small" type="button">🎲 Rand</button>
+      </div>
+    </section>
+
+    <!-- Wheel View -->
+    <section id="wheelView" class="card view active" role="tabpanel">
+      <div class="wheel-stage">
+        <div class="wheel-glow" id="wheelGlow"></div>
+        <svg class="pointer" id="wheelPointer" viewBox="0 0 40 52" aria-hidden="true">
+          <!-- Riveted arcade hinge bracket -->
+          <rect x="8" y="1" width="24" height="14" rx="4" fill="#3a1246" stroke="#1a0621" stroke-width="2.5" />
+          <circle cx="13" cy="8" r="2" fill="#ffca4d" />
+          <circle cx="27" cy="8" r="2" fill="#ffca4d" />
+          <!-- Solid lacquered brass flapper -->
+          <path d="M20 49 L6 14 Q20 7 34 14 Z" fill="#ffca4d" stroke="#1a0621" stroke-width="3" stroke-linejoin="round" />
+          <path d="M20 43 L11 16 Q20 11 29 16 Z" fill="#ffe694" />
+          <circle cx="20" cy="14" r="6" fill="#cf2357" stroke="#1a0621" stroke-width="2.5" />
+          <circle cx="18.2" cy="12.2" r="1.8" fill="#fff2e6" />
+        </svg>
+        <canvas id="wheelCanvas" width="760" height="760"></canvas>
+        <button id="hubSpinBtn" class="spin-hub" type="button">SPIN</button>
+      </div>
+      <button id="spinBtn" class="btn-primary" type="button">Spin the Wheel ✨</button>
+      <div class="result-banner" id="resultBanner">
+        <div class="result-label">Tonight's Winner</div>
+        <div class="result-value" id="wheelResult">Tap SPIN to decide</div>
+      </div>
+    </section>
+
+    <!-- Dice View -->
+    <section id="diceView" class="card view" role="tabpanel">
+      <div class="dice-grid">
+        <div class="die-card" data-die="who" id="dieWho" role="button" tabindex="0" aria-label="Re-roll Who die">
+          <div class="die-type">Who</div>
+          <div class="die-face" id="dieWhoVal">Brittney</div>
+          <div class="die-hint">Tap to re-roll</div>
+        </div>
+        <div class="die-card" data-die="vibe" id="dieVibe" role="button" tabindex="0" aria-label="Re-roll Vibe die">
+          <div class="die-type">Vibe</div>
+          <div class="die-face" id="dieVibeVal">Slow &amp; Teasy</div>
+          <div class="die-hint">Tap to re-roll</div>
+        </div>
+        <div class="die-card" data-die="panties" id="diePanties" role="button" tabindex="0" aria-label="Re-roll Panties die">
+          <div class="die-type">Panties</div>
+          <div class="die-face" id="diePantiesVal">
+            <span class="swatch" style="background:#ff5ea8"></span>
+            <span>Pink</span>
+          </div>
+          <div class="die-hint">Tap to re-roll</div>
+        </div>
+        <div class="die-card" data-die="attire" id="dieAttire" role="button" tabindex="0" aria-label="Re-roll Attire die">
+          <div class="die-type">Attire</div>
+          <div class="die-face" id="dieAttireVal">
+            <span>👙</span>
+            <span>Half Clothed</span>
+          </div>
+          <div class="die-hint">Tap to re-roll</div>
+        </div>
+      </div>
+      <button id="rollAllBtn" class="btn-primary" type="button">Roll All Dice 🎲</button>
+    </section>
+
+    <!-- Lick Dice View -->
+    <section id="lickView" class="card view" role="tabpanel">
+      <div class="lick-heading">
+        <h2>Lick Dice</h2>
+        <p>Who will do what to whom • Tap any die or roll all</p>
+      </div>
+      <div class="lick-grid">
+        <div class="die-card" data-lick="who" id="dieLickWho" role="button" tabindex="0" aria-label="Re-roll Lick Who die">
+          <div class="die-type">Who</div>
+          <div class="die-face" id="dieLickWhoVal">Brittney</div>
+          <div class="die-hint">Tap to re-roll</div>
+        </div>
+        <div class="die-card lick-spot-card" data-lick="spot" id="dieLickSpot" role="button" tabindex="0" aria-label="Re-roll Lick Spot die">
+          <div class="die-type">Will Do</div>
+          <div class="die-face" id="dieLickSpotVal">Neck</div>
+          <div class="die-hint">Tap to re-roll</div>
+        </div>
+        <div class="die-card" data-lick="to" id="dieLickTo" role="button" tabindex="0" aria-label="Re-roll Lick To die">
+          <div class="die-type">To</div>
+          <div class="die-face" id="dieLickToVal">Andrey</div>
+          <div class="die-hint">Tap to swap</div>
+        </div>
+      </div>
+      <button id="rollLickBtn" class="btn-primary" type="button">Roll Lick Dice 👅</button>
+      <div class="result-banner" id="lickResultBanner">
+        <div class="result-label">Lick Pick</div>
+        <div class="result-value" id="lickResultVal">Brittney will do Neck to Andrey</div>
+      </div>
+      <div class="lick-options" id="lickOptionsList">
+        Neck · Armpit · Ears · Nipples · Stomach · Thighs · Knees · Feet · Coochie · Ass · Dih
+      </div>
+    </section>
+
+    <!-- Combo View -->
+    <section id="comboView" class="card view" role="tabpanel">
+      <button id="comboBtn" class="btn-primary" type="button">Roll Full Combo 🔥</button>
+      <div class="combo-grid">
+        <div class="combo-item" id="comboRowWheel">
+          <span class="combo-k">Wheel Position</span>
+          <span class="combo-v" id="comboWheel">—</span>
+        </div>
+        <div class="combo-item" id="comboRowTB">
+          <span class="combo-k">Top / Bottom</span>
+          <span class="combo-v" id="comboTB">Brittney / Andrey</span>
+        </div>
+        <div class="combo-item" id="comboRowWhoVibe">
+          <span class="combo-k">Who &amp; Vibe</span>
+          <span class="combo-v" id="comboWhoVibe">—</span>
+        </div>
+        <div class="combo-item" id="comboRowPanties">
+          <span class="combo-k">Panties</span>
+          <span class="combo-v" id="comboPanties">—</span>
+        </div>
+        <div class="combo-item" id="comboRowAttire">
+          <span class="combo-k">Attire</span>
+          <span class="combo-v" id="comboAttire">—</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Edit View -->
+    <section id="editView" class="card view" role="tabpanel">
+      <div class="edit-pills" id="editPills" role="tablist" aria-label="Choose list to edit">
+        <button class="edit-pill active" data-list="wheel" type="button" role="tab" aria-selected="true">🎡 Wheel</button>
+        <button class="edit-pill" data-list="who" type="button" role="tab" aria-selected="false">👤 Who</button>
+        <button class="edit-pill" data-list="vibe" type="button" role="tab" aria-selected="false">💫 Vibe</button>
+        <button class="edit-pill" data-list="panties" type="button" role="tab" aria-selected="false">🩷 Panties</button>
+        <button class="edit-pill" data-list="attire" type="button" role="tab" aria-selected="false">👗 Attire</button>
+        <button class="edit-pill" data-list="lick" type="button" role="tab" aria-selected="false">👅 Lick</button>
+      </div>
+      <div class="add-row">
+        <input id="newItemInput" type="text" placeholder="Add a position or dare..." maxlength="36" />
+        <button id="addItemBtn" class="btn-small" type="button">+ Add</button>
+      </div>
+      <div class="edit-extra" id="editExtraPanties">
+        <span>Color:</span>
+        <input id="newPantyColor" type="color" value="#ff5ea8" aria-label="Panties swatch color" />
+        <label>
+          <input id="newPantyNone" type="checkbox" />
+          <span>No swatch (🚫)</span>
+        </label>
+      </div>
+      <div class="edit-extra" id="editExtraAttire">
+        <span>Icon / emoji:</span>
+        <input id="newAttireIcon" type="text" value="✨" maxlength="4" aria-label="Attire emoji icon" />
+      </div>
+      <div class="edit-meta">
+        <span id="itemCount">15 items</span>
+        <span class="edit-note" id="editNote"></span>
+      </div>
+      <div class="item-list" id="itemList"></div>
+      <button id="resetItemsBtn" class="btn-small" style="width:100%" type="button">Reset Wheel Defaults</button>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var STORAGE_KEY = "idtapthat_items_v4";
+      var DEFAULT_ITEMS = [
+        "Missionary",
+        "Doggystyle",
+        "Cowgirl",
+        "Reverse Cowgirl",
+        "Lotus",
+        "Spooning",
+        "Standing",
+        "69",
+        "Edges & Tease",
+        "Blindfold",
+        "Pegging",
+        "Buttplay",
+        "Anal",
+        "Cow Roleplay",
+        "Boy Cow Roleplay"
+      ];
+
+      // Classic flat cel-shaded Japanese arcade enamel slices (background, text color, text shadow/outline)
+      var SLICE_PALETTES = [
+        { bg: "#fff1e4", fg: "#2a092e", stroke: "rgba(255,255,255,0)" }, // Sakura Cream
+        { bg: "#ff5590", fg: "#fff6ec", stroke: "#5c0a2c" },             // Arcade Pink
+        { bg: "#4c1452", fg: "#ffe28a", stroke: "#18041c" },             // Retro Plum
+        { bg: "#ffca4d", fg: "#2a092e", stroke: "rgba(255,255,255,0)" }, // Honey Gold
+        { bg: "#cf2357", fg: "#fff6ec", stroke: "#47071e" },             // Berry Crimson
+        { bg: "#312169", fg: "#ffe28a", stroke: "#12092b" }              // Midnight Indigo
+      ];
+
+      var DEFAULT_NAMES = ["Andrey", "Brittney"];
+      var DEFAULT_VIBES = [
+        "Slow & Teasy",
+        "Passionate",
+        "Playful",
+        "Take Charge",
+        "Massage First",
+        "Whisper Dirty",
+        "Lights Dim",
+        "Blindfolded"
+      ];
+
+      var DEFAULT_PANTIES = [
+        { label: "White", color: "#ffffff", icon: "" },
+        { label: "Red", color: "#e63946", icon: "" },
+        { label: "Black", color: "#1a1625", icon: "" },
+        { label: "Pink", color: "#ff5ea8", icon: "" },
+        { label: "Beige", color: "#e3c5a8", icon: "" },
+        { label: "Grey", color: "#8d99ae", icon: "" },
+        { label: "None!", color: null, icon: "🚫" }
+      ];
+
+      var DEFAULT_ATTIRE = [
+        { label: "Clothed", icon: "👗" },
+        { label: "Half Clothed", icon: "👙" },
+        { label: "Naked", icon: "✨" }
+      ];
+
+      var DEFAULT_LICK_SPOTS = [
+        "Neck",
+        "Armpit",
+        "Ears",
+        "Nipples",
+        "Stomach",
+        "Thighs",
+        "Knees",
+        "Feet",
+        "Coochie",
+        "Ass",
+        "Dih"
+      ];
+
+      var DICE_STORAGE = {
+        who: "idtapthat_who_v1",
+        vibe: "idtapthat_vibe_v1",
+        panties: "idtapthat_panties_v1",
+        attire: "idtapthat_attire_v1",
+        lick: "idtapthat_lick_v1"
+      };
+
+      var CONFETTI_COLORS = ["#ff2e88", "#ff7ab8", "#ffd166", "#f472b6", "#c084fc", "#ff6b6b", "#fff5fa", "#ffb703"];
+
+      var items = loadItems();
+      var NAMES = loadStringList(DICE_STORAGE.who, DEFAULT_NAMES);
+      var VIBES = loadStringList(DICE_STORAGE.vibe, DEFAULT_VIBES);
+      var PANTIES = loadObjectList(DICE_STORAGE.panties, DEFAULT_PANTIES, function (o) {
+        return o && typeof o.label === "string" && o.label.trim().length > 0;
+      });
+      var ATTIRE = loadObjectList(DICE_STORAGE.attire, DEFAULT_ATTIRE, function (o) {
+        return o && typeof o.label === "string" && o.label.trim().length > 0 && typeof o.icon === "string";
+      });
+      var LICK_SPOTS = loadStringList(DICE_STORAGE.lick, DEFAULT_LICK_SPOTS);
+
+      var activeEditList = "wheel";
+      var isSpinning = false;
+      var currentAngle = 0;
+      var lastSliceIndex = -1;
+      var muted = false;
+      var audioCtx = null;
+      var topIdx = NAMES.length > 1 ? 1 : 0; // 1 = Brittney, 0 = Andrey
+      var bottomIdx = topIdx === 1 ? 0 : 1;
+      var bulbPhase = 0;
+      var winSliceIndex = -1;
+      var winFlashUntil = 0;
+      var confirmReset = false;
+      var confirmResetTimer = null;
+      var tickTimer = null;
+      var celebrateTimer = null;
+      var noteTimer = null;
+
+      // DOM refs
+      var bokehLayer, canvas, ctx, confettiCanvas, cCtx, pointerEl, wheelGlow;
+      var muteBtn, topPill, bottomPill, topNameEl, bottomNameEl;
+      var hubSpinBtn, spinBtn, wheelResultEl, resultBanner;
+      var dieWho, dieVibe, diePanties, dieAttire;
+      var dieWhoVal, dieVibeVal, diePantiesVal, dieAttireVal;
+      var rollAllBtn, comboBtn;
+      var dieLickWho, dieLickSpot, dieLickTo, dieLickWhoVal, dieLickSpotVal, dieLickToVal, rollLickBtn, lickResultBanner, lickResultVal, lickOptionsList;
+      var comboWheel, comboTB, comboWhoVibe, comboPanties, comboAttire;
+      var comboRowWheel, comboRowTB, comboRowWhoVibe, comboRowPanties, comboRowAttire;
+      var newItemInput, addItemBtn, itemListEl, itemCountEl, editNoteEl, resetItemsBtn;
+      var editExtraPanties, editExtraAttire, newPantyColor, newPantyNone, newAttireIcon;
+
+      // Confetti state
+      var particles = [];
+      var shockwaves = [];
+      var cWidth = 0;
+      var cHeight = 0;
+
+      function pick(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+      }
+
+      function cloneObjList(arr) {
+        return arr.map(function (item) {
+          var copy = {};
+          Object.keys(item).forEach(function (k) { copy[k] = item[k]; });
+          return copy;
+        });
+      }
+
+      function safeVibrate(pattern) {
+        try {
+          if (navigator && typeof navigator.vibrate === "function") {
+            navigator.vibrate(pattern);
+          }
+        } catch (err) {
+          // Ignore unsupported vibrate errors
+        }
+      }
+
+      function loadItems() {
+        try {
+          var raw = window.localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length >= 2) {
+              var cleaned = parsed.filter(function (v) { return typeof v === "string" && v.trim().length > 0; });
+              if (cleaned.length >= 2) return cleaned;
+            }
+          }
+        } catch (err) {
+          // Safe fallback
+        }
+        return DEFAULT_ITEMS.slice();
+      }
+
+      function loadStringList(key, fallback) {
+        try {
+          var raw = window.localStorage.getItem(key);
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length >= 2) {
+              var cleaned = parsed.filter(function (v) { return typeof v === "string" && v.trim().length > 0; });
+              if (cleaned.length >= 2) return cleaned;
+            }
+          }
+        } catch (err) {}
+        return fallback.slice();
+      }
+
+      function loadObjectList(key, fallback, validator) {
+        try {
+          var raw = window.localStorage.getItem(key);
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length >= 2) {
+              var cleaned = parsed.filter(validator);
+              if (cleaned.length >= 2) return cleaned;
+            }
+          }
+        } catch (err) {}
+        return cloneObjList(fallback);
+      }
+
+      function saveKey(key, value) {
+        try {
+          window.localStorage.setItem(key, JSON.stringify(value));
+        } catch (err) {
+          // Safe ignore
+        }
+      }
+
+      function saveItems() {
+        saveKey(STORAGE_KEY, items);
+      }
+
+      function ensureAudio() {
+        if (muted) return null;
+        try {
+          var AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          if (!audioCtx) {
+            audioCtx = new AC();
+          }
+          if (audioCtx.state === "suspended") {
+            audioCtx.resume().catch(function () {});
+          }
+          return audioCtx;
+        } catch (err) {
+          return null;
+        }
+      }
+
+      function playTick(pitch) {
+        try {
+          var ac = ensureAudio();
+          if (!ac) return;
+          var now = ac.currentTime;
+          var osc = ac.createOscillator();
+          var gain = ac.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(640 * (pitch || 1), now);
+          osc.frequency.exponentialRampToValueAtTime(210 * (pitch || 1), now + 0.032);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.18, now + 0.004);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.044);
+          osc.connect(gain);
+          gain.connect(ac.destination);
+          osc.start(now);
+          osc.stop(now + 0.05);
+        } catch (err) {}
+      }
+
+      function playPop(freq) {
+        try {
+          var ac = ensureAudio();
+          if (!ac) return;
+          var now = ac.currentTime;
+          var f = freq || 480;
+          var osc = ac.createOscillator();
+          var gain = ac.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(f * 0.78, now);
+          osc.frequency.exponentialRampToValueAtTime(f * 1.18, now + 0.065);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.16, now + 0.006);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+          osc.connect(gain);
+          gain.connect(ac.destination);
+          osc.start(now);
+          osc.stop(now + 0.12);
+        } catch (err) {}
+      }
+
+      function playDiceRattle() {
+        try {
+          var ac = ensureAudio();
+          if (!ac) return;
+          var now = ac.currentTime;
+          [0, 0.055, 0.11, 0.17, 0.24].forEach(function (offset, i) {
+            var t = now + offset;
+            var osc = ac.createOscillator();
+            var gain = ac.createGain();
+            osc.type = "square";
+            osc.frequency.setValueAtTime(260 + Math.random() * 240, t);
+            osc.frequency.exponentialRampToValueAtTime(135, t + 0.03);
+            gain.gain.setValueAtTime(0.001, t);
+            gain.gain.linearRampToValueAtTime(0.05 - i * 0.006, t + 0.003);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.036);
+            osc.connect(gain);
+            gain.connect(ac.destination);
+            osc.start(t);
+            osc.stop(t + 0.04);
+          });
+        } catch (err) {}
+      }
+
+      function playWinChime() {
+        try {
+          var ac = ensureAudio();
+          if (!ac) return;
+          var now = ac.currentTime;
+          var notes = [392.0, 493.88, 587.33, 783.99, 987.77];
+          notes.forEach(function (freq, i) {
+            var t = now + i * 0.055;
+            var osc = ac.createOscillator();
+            var gain = ac.createGain();
+            osc.type = i % 2 === 0 ? "triangle" : "sine";
+            osc.frequency.setValueAtTime(freq, t);
+            gain.gain.setValueAtTime(0.001, t);
+            gain.gain.linearRampToValueAtTime(0.14, t + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.78);
+            osc.connect(gain);
+            gain.connect(ac.destination);
+            osc.start(t);
+            osc.stop(t + 0.82);
+          });
+        } catch (err) {}
+      }
+
+      function flashCelebration() {
+        if (!bokehLayer) return;
+        bokehLayer.classList.add("celebrate");
+        if (celebrateTimer) window.clearTimeout(celebrateTimer);
+        celebrateTimer = window.setTimeout(function () {
+          bokehLayer.classList.remove("celebrate");
+        }, 2200);
+      }
+
+      function popElement(el, cls) {
+        if (!el) return;
+        var className = cls || "pop";
+        el.classList.remove(className);
+        void el.offsetWidth;
+        el.classList.add(className);
+      }
+
+      // Ambient Drifting Sakura Petals (nostalgic 90s visual-novel touch)
+      var petals = [];
+      function seedPetals() {
+        petals = [];
+        var count = Math.min(20, Math.max(10, Math.floor(cWidth / 64)));
+        for (var i = 0; i < count; i++) {
+          petals.push({
+            x: Math.random() * cWidth,
+            y: Math.random() * cHeight,
+            s: 5 + Math.random() * 6,
+            vx: -0.35 - Math.random() * 0.45,
+            vy: 0.45 + Math.random() * 0.65,
+            rot: Math.random() * Math.PI * 2,
+            vRot: (Math.random() - 0.5) * 0.035,
+            sway: Math.random() * Math.PI * 2,
+            color: i % 3 === 0 ? "#ffd1e3" : i % 3 === 1 ? "#ff99be" : "#ffe6ee"
+          });
+        }
+      }
+
+      function drawSakuraPetal(g, s) {
+        g.beginPath();
+        g.moveTo(0, -s);
+        g.bezierCurveTo(s * 0.9, -s * 0.6, s * 0.85, s * 0.75, 0, s);
+        g.bezierCurveTo(-s * 0.85, s * 0.75, -s * 0.9, -s * 0.6, 0, -s);
+        g.closePath();
+        g.fill();
+      }
+
+      // Confetti & Sparkle Canvas
+      function resizeConfetti() {
+        if (!confettiCanvas || !cCtx) return;
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        cWidth = window.innerWidth;
+        cHeight = window.innerHeight;
+        confettiCanvas.width = Math.max(1, Math.floor(cWidth * dpr));
+        confettiCanvas.height = Math.max(1, Math.floor(cHeight * dpr));
+        confettiCanvas.style.width = cWidth + "px";
+        confettiCanvas.style.height = cHeight + "px";
+        cCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (petals.length === 0) seedPetals();
+      }
+
+      function burstConfetti(cx, cy, count) {
+        var x = typeof cx === "number" ? cx : cWidth * 0.5;
+        var y = typeof cy === "number" ? cy : cHeight * 0.4;
+        var n = count || 68;
+        var shapes = ["heart", "sparkle", "ribbon", "ribbon", "dot"];
+
+        for (var i = 0; i < n; i++) {
+          var a = Math.random() * Math.PI * 2;
+          var spd = 2.8 + Math.random() * 9.8;
+          particles.push({
+            x: x,
+            y: y,
+            vx: Math.cos(a) * spd,
+            vy: Math.sin(a) * spd - 3.6 - Math.random() * 3,
+            size: 6 + Math.random() * 9,
+            color: pick(CONFETTI_COLORS),
+            rot: Math.random() * Math.PI * 2,
+            vRot: (Math.random() - 0.5) * 0.25,
+            shape: pick(shapes),
+            life: 0,
+            maxLife: 1050 + Math.random() * 950
+          });
+        }
+
+        shockwaves.push({ x: x, y: y, r: 12, maxR: 220, alpha: 0.85, color: "#ffd166" });
+        shockwaves.push({ x: x, y: y, r: 6, maxR: 155, alpha: 0.78, color: "#ff4f9a" });
+
+        if (particles.length > 320) {
+          particles.splice(0, particles.length - 320);
+        }
+      }
+
+      function drawHeart(g, s) {
+        var k = s * 0.55;
+        g.beginPath();
+        g.moveTo(0, k * 0.85);
+        g.bezierCurveTo(-k * 1.4, -k * 0.05, -k * 1.2, -k * 1.25, 0, -k * 0.42);
+        g.bezierCurveTo(k * 1.2, -k * 1.25, k * 1.4, -k * 0.05, 0, k * 0.85);
+        g.closePath();
+        g.fill();
+      }
+
+      function drawSparkle(g, s) {
+        g.beginPath();
+        for (var i = 0; i < 4; i++) {
+          var outer = (i * Math.PI) / 2;
+          var inner = outer + Math.PI / 4;
+          if (i === 0) g.moveTo(Math.cos(outer) * s, Math.sin(outer) * s);
+          else g.lineTo(Math.cos(outer) * s, Math.sin(outer) * s);
+          g.lineTo(Math.cos(inner) * (s * 0.28), Math.sin(inner) * (s * 0.28));
+        }
+        g.closePath();
+        g.fill();
+      }
+
+      // Hand-Crafted Mechanical Arcade Wheel Rendering (flat cel-shaded enamel, riveted brass bezel, tungsten bulbs)
+      function drawWheel(now) {
+        if (!canvas || !ctx) return;
+        var count = items.length;
+        var size = canvas.width;
+        var cx = size / 2;
+        var cy = size / 2;
+        var outerR = size * 0.486;
+        var bezelInR = size * 0.436;
+        var wheelR = size * 0.418;
+        var arc = (Math.PI * 2) / count;
+
+        ctx.clearRect(0, 0, size, size);
+
+        // Dark outer ink ring
+        ctx.beginPath();
+        ctx.arc(cx, cy, outerR, 0, Math.PI * 2);
+        ctx.fillStyle = "#1a0621";
+        ctx.fill();
+
+        // Stepped lacquered brass housing
+        ctx.beginPath();
+        ctx.arc(cx, cy, outerR - 7, 0, Math.PI * 2);
+        ctx.fillStyle = "#3a1246";
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = "#ffca4d";
+        ctx.stroke();
+
+        // Recessed dark track for incandescent marquee bulbs
+        ctx.beginPath();
+        ctx.arc(cx, cy, outerR - 14, 0, Math.PI * 2);
+        ctx.fillStyle = "#210729";
+        ctx.fill();
+
+        // Inner crisp gold trim around wheel drum
+        ctx.beginPath();
+        ctx.arc(cx, cy, bezelInR, 0, Math.PI * 2);
+        ctx.fillStyle = "#1a0621";
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "#ffca4d";
+        ctx.stroke();
+
+        var isFlashing = now < winFlashUntil;
+
+        // Flat cel-shaded enamel slices
+        for (var i = 0; i < count; i++) {
+          var start = currentAngle + i * arc;
+          var end = start + arc;
+          var pal = SLICE_PALETTES[i % SLICE_PALETTES.length];
+          var isWin = isFlashing && i === winSliceIndex;
+          var flashOn = isWin && Math.floor(now / 110) % 2 === 0;
+
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.arc(cx, cy, wheelR, start, end);
+          ctx.closePath();
+          ctx.fillStyle = flashOn ? "#ffe88a" : pal.bg;
+          ctx.fill();
+
+          // Subtle printed outer checkered/color band at tip of slice
+          ctx.beginPath();
+          ctx.arc(cx, cy, wheelR - 9, start + 0.01, end - 0.01);
+          ctx.strokeStyle = i % 2 === 0 ? "rgba(26,6,33,0.14)" : "rgba(255,242,230,0.18)";
+          ctx.lineWidth = 10;
+          ctx.stroke();
+
+          // Crisp dark ink seam divider
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(cx + Math.cos(start) * wheelR, cy + Math.sin(start) * wheelR);
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = "#1a0621";
+          ctx.stroke();
+
+          // Bold arcade screenprint label
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(start + arc / 2);
+          ctx.textAlign = "right";
+          ctx.textBaseline = "middle";
+          var fSize = count <= 10 ? 27 : count <= 15 ? 23 : count <= 20 ? 19 : 16;
+          ctx.font = "900 " + fSize + "px \"Trebuchet MS\", \"Segoe UI\", system-ui, sans-serif";
+          var label = items[i].length > 18 ? items[i].slice(0, 17) + "…" : items[i];
+          if (flashOn) {
+            ctx.fillStyle = "#240729";
+          } else {
+            if (pal.stroke !== "rgba(255,255,255,0)") {
+              ctx.lineWidth = 4;
+              ctx.strokeStyle = pal.stroke;
+              ctx.strokeText(label, wheelR - 26, 0, wheelR * 0.62);
+            }
+            ctx.fillStyle = pal.fg;
+          }
+          ctx.fillText(label, wheelR - 26, 0, wheelR * 0.62);
+          ctx.restore();
+        }
+
+        // Subtle concentric vintage lathe grooves on the drum face
+        [0.86, 0.34, 0.25].forEach(function (frac) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, wheelR * frac, 0, Math.PI * 2);
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = "rgba(26, 6, 33, 0.16)";
+          ctx.stroke();
+        });
+
+        // Subtle diagonal hard cel specular stripe (classic anime highlight)
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, wheelR, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.translate(cx, cy);
+        ctx.rotate(-Math.PI / 5);
+        ctx.fillStyle = "rgba(255, 246, 232, 0.09)";
+        ctx.fillRect(-wheelR * 1.2, -wheelR * 0.62, wheelR * 2.4, wheelR * 0.26);
+        ctx.fillRect(-wheelR * 1.2, -wheelR * 0.28, wheelR * 2.4, wheelR * 0.07);
+        ctx.restore();
+
+        // Crisp dark-ink mechanical pegs with tiny white glint
+        for (var p = 0; p < count; p++) {
+          var pa = currentAngle + p * arc;
+          var px = cx + Math.cos(pa) * (wheelR - 5);
+          var py = cy + Math.sin(pa) * (wheelR - 5);
+          // Offset drop shadow
+          ctx.beginPath();
+          ctx.arc(px + 2, py + 2.5, 6.5, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(20, 4, 27, 0.65)";
+          ctx.fill();
+          // Brass pin
+          ctx.beginPath();
+          ctx.arc(px, py, 6.5, 0, Math.PI * 2);
+          ctx.fillStyle = "#ffca4d";
+          ctx.fill();
+          ctx.lineWidth = 2.4;
+          ctx.strokeStyle = "#1a0621";
+          ctx.stroke();
+          // Crisp highlight dot
+          ctx.beginPath();
+          ctx.arc(px - 2, py - 2, 1.8, 0, Math.PI * 2);
+          ctx.fillStyle = "#fff8dc";
+          ctx.fill();
+        }
+
+        // Warm incandescent marquee bulbs inside crisp dark sockets
+        var bulbCount = 24;
+        var bulbR = outerR - 25;
+        for (var b = 0; b < bulbCount; b++) {
+          var ba = (Math.PI * 2 * b) / bulbCount;
+          var bx = cx + Math.cos(ba) * bulbR;
+          var by = cy + Math.sin(ba) * bulbR;
+          var lit = isFlashing
+            ? (b + Math.floor(now / 90)) % 2 === 0
+            : (b + Math.floor(bulbPhase)) % 3 === 0;
+
+          // Dark brass socket ring
+          ctx.beginPath();
+          ctx.arc(bx, by, 7.6, 0, Math.PI * 2);
+          ctx.fillStyle = "#14041b";
+          ctx.fill();
+
+          if (lit) {
+            ctx.beginPath();
+            ctx.arc(bx, by, 10.5, 0, Math.PI * 2);
+            ctx.fillStyle = b % 2 === 0 ? "rgba(255, 224, 130, 0.28)" : "rgba(255, 110, 165, 0.28)";
+            ctx.fill();
+          }
+
+          ctx.beginPath();
+          ctx.arc(bx, by, 5.2, 0, Math.PI * 2);
+          ctx.fillStyle = lit
+            ? (b % 2 === 0 ? "#fff2b2" : "#ff85b3")
+            : "#4c1b52";
+          ctx.fill();
+
+          if (lit) {
+            ctx.beginPath();
+            ctx.arc(bx - 1.5, by - 1.5, 1.8, 0, Math.PI * 2);
+            ctx.fillStyle = "#ffffff";
+            ctx.fill();
+          }
+        }
+
+        // Inner mechanical hub collar (thick ink + gold teeth)
+        ctx.beginPath();
+        ctx.arc(cx, cy, size * 0.132, 0, Math.PI * 2);
+        ctx.fillStyle = "#1a0621";
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(cx, cy, size * 0.12, 0, Math.PI * 2);
+        ctx.fillStyle = "#ffca4d";
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(cx, cy, size * 0.106, 0, Math.PI * 2);
+        ctx.fillStyle = "#1a0621";
+        ctx.fill();
+      }
+
+      function getSliceAtPointer(angle, count) {
+        var arc = (Math.PI * 2) / count;
+        var norm = (-Math.PI / 2 - angle) % (Math.PI * 2);
+        if (norm < 0) norm += Math.PI * 2;
+        return Math.floor(norm / arc) % count;
+      }
+
+      function spinWheel() {
+        if (isSpinning || items.length < 2) return;
+        isSpinning = true;
+        hubSpinBtn.disabled = true;
+        spinBtn.disabled = true;
+        wheelGlow.classList.add("spinning");
+        resultBanner.classList.remove("win");
+        wheelResultEl.textContent = "Spinning…";
+        winSliceIndex = -1;
+        winFlashUntil = 0;
+
+        lastSliceIndex = getSliceAtPointer(currentAngle, items.length);
+        var startAngle = currentAngle;
+        var extraSpins = 6 + Math.floor(Math.random() * 4);
+        var targetDelta = extraSpins * Math.PI * 2 + Math.random() * Math.PI * 2;
+        var duration = 4200 + Math.random() * 900;
+        var startTime = performance.now();
+
+        function step(now) {
+          var t = Math.min(1, (now - startTime) / duration);
+          var eased = 1 - Math.pow(1 - t, 4.3);
+          currentAngle = startAngle + targetDelta * eased;
+
+          var idx = getSliceAtPointer(currentAngle, items.length);
+          if (idx !== lastSliceIndex) {
+            lastSliceIndex = idx;
+            playTick(0.85 + (1 - t) * 0.42);
+            safeVibrate(8);
+            pointerEl.classList.add("tick");
+            if (tickTimer) window.clearTimeout(tickTimer);
+            tickTimer = window.setTimeout(function () {
+              pointerEl.classList.remove("tick");
+            }, 65);
+          }
+
+          if (t < 1) {
+            requestAnimationFrame(step);
+          } else {
+            isSpinning = false;
+            hubSpinBtn.disabled = false;
+            spinBtn.disabled = false;
+            wheelGlow.classList.remove("spinning");
+
+            var winnerIdx = getSliceAtPointer(currentAngle, items.length);
+            var winner = items[winnerIdx] || "Spin Again";
+            winSliceIndex = winnerIdx;
+            winFlashUntil = performance.now() + 2600;
+            wheelResultEl.textContent = winner;
+            popElement(resultBanner, "win");
+
+            playWinChime();
+            safeVibrate([35, 45, 70]);
+            flashCelebration();
+
+            var rect = canvas.getBoundingClientRect();
+            burstConfetti(rect.left + rect.width / 2, rect.top + rect.height / 2, 92);
+          }
+        }
+
+        requestAnimationFrame(step);
+      }
+
+      // Realistic glossy translucent slimy drooping fluid renderer (Title Screen wheel only)
+      var slimeCanvas = null;
+      var slimeCtx = null;
+      var titleScreenEl = null;
+      var slimeReducedMotion = false;
+      try {
+        slimeReducedMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+      } catch (e) {}
+
+      // Strands clinging along the top bezel, center gold hub, and lower bezel of the 756x1344 title artwork wheel
+      var SLIME_STRANDS = [
+        // Upper-left & upper-right heavy rim tendrils
+        { x: 500, y: 604, baseW: 11, baseL: 34, stretch: 46, bulb: 8.5,  dur: 7.4, phase: 0.12, dropDist: 86, sway: 2.2 },
+        { x: 520, y: 582, baseW: 14, baseL: 58, stretch: 72, bulb: 11.2, dur: 6.2, phase: 0.56, dropDist: 108, sway: 2.8 },
+        { x: 544, y: 562, baseW: 11, baseL: 38, stretch: 54, bulb: 8.8,  dur: 8.6, phase: 0.31, dropDist: 98, sway: 1.9 },
+        { x: 566, y: 549, baseW: 13, baseL: 52, stretch: 66, bulb: 10.2, dur: 5.9, phase: 0.74, dropDist: 120, sway: 2.1 },
+        { x: 590, y: 542, baseW: 10, baseL: 28, stretch: 42, bulb: 7.6,  dur: 9.1, phase: 0.08, dropDist: 92, sway: 1.5 },
+        { x: 616, y: 547, baseW: 14, baseL: 56, stretch: 74, bulb: 11.0, dur: 6.7, phase: 0.43, dropDist: 118, sway: 2.6 },
+        { x: 642, y: 558, baseW: 11, baseL: 42, stretch: 50, bulb: 8.6,  dur: 7.8, phase: 0.82, dropDist: 96, sway: 2.0 },
+        { x: 668, y: 576, baseW: 13, baseL: 62, stretch: 68, bulb: 10.8, dur: 6.4, phase: 0.21, dropDist: 112, sway: 2.7 },
+        { x: 694, y: 602, baseW: 10, baseL: 44, stretch: 48, bulb: 8.4,  dur: 8.2, phase: 0.65, dropDist: 90, sway: 2.3 },
+        // Center gold hub glossy strings
+        { x: 583, y: 672, baseW: 8,  baseL: 20, stretch: 34, bulb: 6.4,  dur: 7.0, phase: 0.48, dropDist: 78, sway: 1.4 },
+        { x: 599, y: 677, baseW: 10, baseL: 28, stretch: 44, bulb: 7.8,  dur: 5.6, phase: 0.19, dropDist: 92, sway: 1.7 },
+        { x: 614, y: 673, baseW: 7,  baseL: 16, stretch: 28, bulb: 5.6,  dur: 8.4, phase: 0.77, dropDist: 70, sway: 1.2 },
+        // Lower rim thick drooping strands dripping down onto the pedestal
+        { x: 528, y: 766, baseW: 12, baseL: 26, stretch: 52, bulb: 9.8,  dur: 6.9, phase: 0.28, dropDist: 104, sway: 2.4 },
+        { x: 556, y: 786, baseW: 15, baseL: 34, stretch: 68, bulb: 11.8, dur: 5.8, phase: 0.62, dropDist: 128, sway: 2.9 },
+        { x: 588, y: 794, baseW: 16, baseL: 40, stretch: 82, bulb: 12.6, dur: 6.3, phase: 0.04, dropDist: 142, sway: 2.5 },
+        { x: 622, y: 792, baseW: 14, baseL: 30, stretch: 64, bulb: 10.6, dur: 7.3, phase: 0.49, dropDist: 124, sway: 2.8 },
+        { x: 654, y: 778, baseW: 11, baseL: 24, stretch: 48, bulb: 9.2,  dur: 8.0, phase: 0.86, dropDist: 102, sway: 2.1 }
+      ];
+
+      function buildRimCapPath(g, t) {
+        var sag1 = Math.sin(t * 0.9) * 3.5;
+        var sag2 = Math.cos(t * 1.15 + 1.2) * 4.2;
+        var sag3 = Math.sin(t * 0.78 + 2.4) * 3.8;
+        g.beginPath();
+        g.moveTo(482, 622 + sag1 * 0.4);
+        g.bezierCurveTo(498, 562, 544, 534, 598, 534);
+        g.bezierCurveTo(652, 534, 698, 564, 712, 622 + sag2 * 0.4);
+        g.bezierCurveTo(708, 636, 696, 634, 690, 616 + sag2);
+        g.bezierCurveTo(682, 594, 672, 608, 666, 612 + sag1);
+        g.bezierCurveTo(656, 618, 650, 586, 640, 582 + sag3);
+        g.bezierCurveTo(628, 578, 624, 612, 614, 610 + sag2);
+        g.bezierCurveTo(604, 608, 600, 566, 590, 566 + sag1);
+        g.bezierCurveTo(580, 566, 576, 604, 564, 606 + sag3);
+        g.bezierCurveTo(552, 608, 550, 580, 540, 584 + sag1);
+        g.bezierCurveTo(528, 588, 528, 624, 516, 622 + sag2);
+        g.bezierCurveTo(504, 620, 496, 606, 488, 630 + sag3);
+        g.closePath();
+      }
+
+      function buildLowerRimPath(g, t) {
+        var sagA = Math.sin(t * 0.85 + 0.5) * 3.0;
+        var sagB = Math.cos(t * 1.05 + 1.8) * 3.4;
+        g.beginPath();
+        g.moveTo(510, 762);
+        g.bezierCurveTo(534, 788, 566, 804, 598, 804 + sagA * 0.5);
+        g.bezierCurveTo(632, 804, 662, 788, 678, 768);
+        g.bezierCurveTo(676, 756, 662, 760, 650, 772 + sagB);
+        g.bezierCurveTo(636, 786, 628, 772, 616, 778 + sagA);
+        g.bezierCurveTo(600, 786, 594, 770, 580, 778 + sagB);
+        g.bezierCurveTo(564, 786, 554, 768, 542, 766 + sagA);
+        g.bezierCurveTo(528, 764, 518, 752, 510, 762);
+        g.closePath();
+      }
+
+      function drawGlossySlimeShape(g, buildPath, gx0, gy0, gx1, gy1) {
+        // Warm dark plum-ruby contact shadow so the slime sits ON the glowing painted wheel
+        g.save();
+        g.shadowColor = "rgba(44, 6, 30, 0.48)";
+        g.shadowBlur = 11;
+        g.shadowOffsetX = 0;
+        g.shadowOffsetY = 5;
+        buildPath(g);
+        var bodyGrad = g.createLinearGradient(gx0, gy0, gx1, gy1);
+        bodyGrad.addColorStop(0, "rgba(255, 253, 250, 0.94)");
+        bodyGrad.addColorStop(0.55, "rgba(252, 238, 236, 0.86)");
+        bodyGrad.addColorStop(0.88, "rgba(244, 210, 224, 0.72)");
+        bodyGrad.addColorStop(1, "rgba(232, 182, 208, 0.56)");
+        g.fillStyle = bodyGrad;
+        g.fill();
+        g.restore();
+
+        // Subtle pearly inner bounce sheen (soft magenta/peach tint near edges, NO black cartoon stroke)
+        g.save();
+        buildPath(g);
+        g.strokeStyle = "rgba(255, 214, 228, 0.45)";
+        g.lineWidth = 1.6;
+        g.stroke();
+        g.restore();
+      }
+
+      function drawViscousStrand(g, s, t) {
+        var cycle = slimeReducedMotion ? (0.46 + 0.08 * Math.sin(s.phase * Math.PI * 2)) : ((t / s.dur + s.phase) % 1);
+        // Asymmetric viscous droop curve: slow heavy stretch -> thin neck pinch -> quick retract & re-ooze
+        var len, neckRatio, bulbScale, wobbleX, detachedDrop = null;
+        if (cycle < 0.74) {
+          var p = cycle / 0.74;
+          var ease = p * p * (2.2 - 1.2 * p);
+          len = s.baseL + s.stretch * ease;
+          neckRatio = 0.48 - 0.34 * ease; // pinches gossamer-thin before snapping
+          bulbScale = 0.76 + 0.38 * ease;
+          wobbleX = Math.sin(t * 2.1 + s.phase * 12) * s.sway * ease;
+        } else {
+          var r = (cycle - 0.74) / 0.26;
+          // Remaining strand snaps back gently with jelly bounce
+          var rebound = Math.exp(-r * 6) * Math.cos(r * 13);
+          len = s.baseL + s.stretch * 0.14 * rebound;
+          neckRatio = 0.52;
+          bulbScale = 0.72 - 0.08 * rebound;
+          wobbleX = Math.sin(r * 14) * s.sway * 0.7 * (1 - r);
+          // Detached falling glossy droplet with teardrop tail
+          detachedDrop = {
+            x: s.x + wobbleX * 0.4,
+            y: s.y + s.baseL + s.stretch + (r * r) * s.dropDist,
+            rx: s.bulb * 0.62,
+            ry: s.bulb * (0.9 + r * 0.42),
+            alpha: Math.max(0, 1 - Math.pow(r, 1.85))
+          };
+        }
+
+        var tipX = s.x + wobbleX;
+        var tipY = s.y + len;
+        var neckY = s.y + len * 0.56;
+        var topHalf = s.baseW * 0.58;
+        var neckHalf = Math.max(1.4, s.baseW * neckRatio * 0.5);
+        var bulbR = s.bulb * bulbScale;
+
+        function strandPath(ctx2) {
+          ctx2.beginPath();
+          ctx2.moveTo(s.x - topHalf, s.y - 2);
+          ctx2.bezierCurveTo(
+            s.x - topHalf * 0.62, s.y + len * 0.26,
+            tipX - neckHalf, neckY - len * 0.08,
+            tipX - neckHalf, neckY
+          );
+          ctx2.bezierCurveTo(
+            tipX - neckHalf * 0.9, tipY - bulbR * 1.15,
+            tipX - bulbR, tipY - bulbR * 0.35,
+            tipX - bulbR, tipY
+          );
+          ctx2.arc(tipX, tipY, bulbR, Math.PI, 0, true);
+          ctx2.bezierCurveTo(
+            tipX + bulbR, tipY - bulbR * 0.35,
+            tipX + neckHalf * 0.9, tipY - bulbR * 1.15,
+            tipX + neckHalf, neckY
+          );
+          ctx2.bezierCurveTo(
+            tipX + neckHalf, neckY - len * 0.08,
+            s.x + topHalf * 0.62, s.y + len * 0.26,
+            s.x + topHalf, s.y - 2
+          );
+          ctx2.closePath();
+        }
+
+        // Translucent shaded viscous strand
+        g.save();
+        g.shadowColor = "rgba(42, 6, 28, 0.45)";
+        g.shadowBlur = 8;
+        g.shadowOffsetY = 4;
+        strandPath(g);
+        var sg = g.createLinearGradient(tipX - bulbR, s.y, tipX + bulbR, tipY + bulbR);
+        sg.addColorStop(0, "rgba(255, 253, 250, 0.92)");
+        sg.addColorStop(0.58, "rgba(250, 234, 236, 0.80)");
+        sg.addColorStop(1, "rgba(235, 190, 212, 0.62)");
+        g.fillStyle = sg;
+        g.fill();
+        g.restore();
+
+        // Inner volumetric creamy highlight inside swollen bulb
+        var bg = g.createRadialGradient(
+          tipX - bulbR * 0.28, tipY - bulbR * 0.28, bulbR * 0.1,
+          tipX, tipY, bulbR
+        );
+        bg.addColorStop(0, "rgba(255, 255, 255, 0.96)");
+        bg.addColorStop(0.45, "rgba(255, 246, 244, 0.48)");
+        bg.addColorStop(1, "rgba(240, 198, 220, 0)");
+        g.beginPath();
+        g.arc(tipX, tipY, bulbR * 0.96, 0, Math.PI * 2);
+        g.fillStyle = bg;
+        g.fill();
+
+        // Thin glossy wet specular streak running down the string & neck
+        g.beginPath();
+        g.moveTo(s.x - topHalf * 0.36, s.y + 4);
+        g.quadraticCurveTo(tipX - neckHalf * 0.45, neckY, tipX - bulbR * 0.34, tipY - bulbR * 0.25);
+        g.strokeStyle = "rgba(255, 255, 255, 0.88)";
+        g.lineWidth = Math.max(1.2, s.baseW * 0.14);
+        g.lineCap = "round";
+        g.stroke();
+
+        // Razor-sharp wet glint dot on the bulging droplet crown
+        g.beginPath();
+        g.ellipse(tipX - bulbR * 0.32, tipY - bulbR * 0.28, bulbR * 0.22, bulbR * 0.34, -0.35, 0, Math.PI * 2);
+        g.fillStyle = "rgba(255, 255, 255, 0.98)";
+        g.fill();
+
+        // Subtle pink/gold warm bounce highlight on underside of the wet bulb
+        g.beginPath();
+        g.arc(tipX + bulbR * 0.18, tipY + bulbR * 0.42, bulbR * 0.34, 0.15, Math.PI - 0.15);
+        g.strokeStyle = "rgba(255, 210, 228, 0.65)";
+        g.lineWidth = 1.4;
+        g.stroke();
+
+        // Falling detached glossy teardrop
+        if (detachedDrop && detachedDrop.alpha > 0.02) {
+          g.save();
+          g.globalAlpha = detachedDrop.alpha;
+          g.shadowColor = "rgba(42, 6, 28, 0.38)";
+          g.shadowBlur = 7;
+          g.beginPath();
+          g.moveTo(detachedDrop.x, detachedDrop.y - detachedDrop.ry * 1.45);
+          g.bezierCurveTo(
+            detachedDrop.x + detachedDrop.rx * 1.15, detachedDrop.y - detachedDrop.ry * 0.3,
+            detachedDrop.x + detachedDrop.rx, detachedDrop.y + detachedDrop.ry,
+            detachedDrop.x, detachedDrop.y + detachedDrop.ry
+          );
+          g.bezierCurveTo(
+            detachedDrop.x - detachedDrop.rx, detachedDrop.y + detachedDrop.ry,
+            detachedDrop.x - detachedDrop.rx * 1.15, detachedDrop.y - detachedDrop.ry * 0.3,
+            detachedDrop.x, detachedDrop.y - detachedDrop.ry * 1.45
+          );
+          g.closePath();
+          var dg = g.createRadialGradient(
+            detachedDrop.x - detachedDrop.rx * 0.25, detachedDrop.y + detachedDrop.ry * 0.1, 1,
+            detachedDrop.x, detachedDrop.y, detachedDrop.ry * 1.2
+          );
+          dg.addColorStop(0, "rgba(255, 255, 255, 0.96)");
+          dg.addColorStop(0.65, "rgba(250, 232, 238, 0.85)");
+          dg.addColorStop(1, "rgba(232, 185, 210, 0.52)");
+          g.fillStyle = dg;
+          g.fill();
+
+          g.beginPath();
+          g.ellipse(
+            detachedDrop.x - detachedDrop.rx * 0.28,
+            detachedDrop.y + detachedDrop.ry * 0.06,
+            detachedDrop.rx * 0.24,
+            detachedDrop.ry * 0.34,
+            -0.25,
+            0,
+            Math.PI * 2
+          );
+          g.fillStyle = "rgba(255, 255, 255, 0.96)";
+          g.fill();
+          g.restore();
+        }
+      }
+
+      function drawTitleSlime(now) {
+        if (!slimeCanvas || !slimeCtx) return;
+        if (titleScreenEl && titleScreenEl.classList.contains("hidden")) return;
+        var g = slimeCtx;
+        var t = now / 1000;
+        g.clearRect(0, 0, slimeCanvas.width, slimeCanvas.height);
+
+        // 1. Upper & lower clinging translucent slime rim pools
+        drawGlossySlimeShape(g, function (c) { buildRimCapPath(c, t); }, 596, 532, 596, 636);
+        drawGlossySlimeShape(g, function (c) { buildLowerRimPath(c, t); }, 596, 756, 596, 808);
+
+        // 2. Center gold hub glossy puddle
+        var hubSwell = 1 + Math.sin(t * 1.2) * 0.04;
+        drawGlossySlimeShape(g, function (c) {
+          c.beginPath();
+          c.ellipse(598, 667, 25 * hubSwell, 15 * hubSwell, -0.06, 0, Math.PI * 2);
+          c.closePath();
+        }, 598, 650, 598, 684);
+
+        // 3. Gossamer sticky slime bridges drooping between adjacent rim tendrils
+        g.save();
+        g.strokeStyle = "rgba(255, 245, 246, 0.72)";
+        g.lineCap = "round";
+        var bSway1 = Math.sin(t * 1.3) * 4;
+        var bSway2 = Math.cos(t * 1.1 + 1.0) * 5;
+        g.lineWidth = 3.2;
+        g.beginPath();
+        g.moveTo(520, 610);
+        g.quadraticCurveTo(532, 626 + bSway1, 544, 598);
+        g.stroke();
+        g.lineWidth = 2.6;
+        g.beginPath();
+        g.moveTo(616, 602);
+        g.quadraticCurveTo(629, 622 + bSway2, 642, 596);
+        g.stroke();
+        g.lineWidth = 3.4;
+        g.beginPath();
+        g.moveTo(556, 812);
+        g.quadraticCurveTo(572, 830 + bSway1, 588, 818);
+        g.stroke();
+        g.restore();
+
+        // 4. All viscous drooping & detaching strands
+        for (var i = 0; i < SLIME_STRANDS.length; i++) {
+          drawViscousStrand(g, SLIME_STRANDS[i], t);
+        }
+
+        // 5. Crisp wet specular ribbons curving across the glossy top & hub pools
+        g.save();
+        g.lineCap = "round";
+        g.strokeStyle = "rgba(255, 255, 255, 0.94)";
+        g.lineWidth = 5.5;
+        g.beginPath();
+        g.moveTo(516, 580);
+        g.quadraticCurveTo(550, 548, 598, 546);
+        g.stroke();
+
+        g.lineWidth = 3.2;
+        g.strokeStyle = "rgba(255, 255, 255, 0.85)";
+        g.beginPath();
+        g.moveTo(620, 549);
+        g.quadraticCurveTo(662, 558, 686, 584);
+        g.stroke();
+
+        g.lineWidth = 3.0;
+        g.beginPath();
+        g.moveTo(582, 661);
+        g.quadraticCurveTo(596, 653, 610, 660);
+        g.stroke();
+
+        g.lineWidth = 2.6;
+        g.strokeStyle = "rgba(255, 255, 255, 0.78)";
+        g.beginPath();
+        g.moveTo(536, 776);
+        g.quadraticCurveTo(568, 792, 596, 792);
+        g.stroke();
+        g.restore();
+      }
+
+      // Main 60fps animation loop (wheel marquee bulbs + title screen slime + confetti physics)
+      var lastFrame = 0;
+      function mainLoop(now) {
+        if (!lastFrame) lastFrame = now;
+        var dt = Math.min(34, now - lastFrame);
+        lastFrame = now;
+        var step = dt / 16.666;
+
+        bulbPhase += (dt / 1000) * (isSpinning ? 14 : 3.2);
+        drawWheel(now);
+        drawTitleSlime(now);
+
+        if (cCtx) {
+          cCtx.clearRect(0, 0, cWidth, cHeight);
+
+          // Lazy drifting sakura cherry blossom petals
+          for (var sp = 0; sp < petals.length; sp++) {
+            var pt = petals[sp];
+            pt.sway += 0.02 * step;
+            pt.x += (pt.vx + Math.sin(pt.sway) * 0.45) * step;
+            pt.y += pt.vy * step;
+            pt.rot += pt.vRot * step;
+            if (pt.y > cHeight + 18) {
+              pt.y = -18;
+              pt.x = Math.random() * (cWidth + 80);
+            }
+            if (pt.x < -20) {
+              pt.x = cWidth + 20;
+            }
+            cCtx.save();
+            cCtx.translate(pt.x, pt.y);
+            cCtx.rotate(pt.rot);
+            cCtx.scale(1, 0.55 + 0.45 * Math.abs(Math.cos(pt.sway)));
+            cCtx.globalAlpha = 0.52;
+            cCtx.fillStyle = pt.color;
+            drawSakuraPetal(cCtx, pt.s);
+            cCtx.restore();
+          }
+
+          for (var w = shockwaves.length - 1; w >= 0; w--) {
+            var sw = shockwaves[w];
+            sw.r += (sw.maxR - sw.r) * 0.1 * step + 1.8 * step;
+            sw.alpha -= 0.028 * step;
+            if (sw.alpha <= 0) {
+              shockwaves.splice(w, 1);
+              continue;
+            }
+            cCtx.save();
+            cCtx.beginPath();
+            cCtx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+            cCtx.strokeStyle = sw.color;
+            cCtx.lineWidth = 3.2 * sw.alpha;
+            cCtx.globalAlpha = sw.alpha;
+            cCtx.stroke();
+            cCtx.restore();
+          }
+
+          for (var i = particles.length - 1; i >= 0; i--) {
+            var p = particles[i];
+            p.life += dt;
+            if (p.life >= p.maxLife || p.y > cHeight + 40) {
+              particles.splice(i, 1);
+              continue;
+            }
+            var prog = p.life / p.maxLife;
+            p.vx *= Math.pow(0.975, step);
+            p.vy = p.vy * Math.pow(0.985, step) + 0.22 * step;
+            p.x += p.vx * step;
+            p.y += p.vy * step;
+            p.rot += p.vRot * step;
+
+            cCtx.save();
+            cCtx.translate(p.x, p.y);
+            cCtx.rotate(p.rot);
+            cCtx.globalAlpha = Math.max(0, 1 - Math.pow(prog, 1.8));
+            cCtx.fillStyle = p.color;
+
+            if (p.shape === "heart") {
+              drawHeart(cCtx, p.size * 0.92);
+            } else if (p.shape === "sparkle") {
+              drawSparkle(cCtx, p.size * 0.92);
+            } else if (p.shape === "ribbon") {
+              var rw = p.size * 1.25;
+              var rh = Math.max(2.5, p.size * 0.48 * Math.abs(Math.cos(p.rot * 2)));
+              cCtx.fillRect(-rw / 2, -rh / 2, rw, rh);
+            } else {
+              cCtx.beginPath();
+              cCtx.arc(0, 0, p.size * 0.42, 0, Math.PI * 2);
+              cCtx.fill();
+            }
+            cCtx.restore();
+          }
+        }
+
+        requestAnimationFrame(mainLoop);
+      }
+
+      // Top & Bottom helpers
+      function normalizeTB() {
+        if (topIdx >= NAMES.length) topIdx = 0;
+        if (bottomIdx >= NAMES.length) bottomIdx = NAMES.length > 1 ? (topIdx === 0 ? 1 : 0) : 0;
+        if (NAMES.length >= 2 && bottomIdx === topIdx) {
+          bottomIdx = (topIdx + 1) % NAMES.length;
+        }
+      }
+
+      function pickDistinctTB() {
+        var t = Math.floor(Math.random() * NAMES.length);
+        var b = t;
+        if (NAMES.length > 1) {
+          var tries = 0;
+          while (b === t && tries < 10) {
+            b = Math.floor(Math.random() * NAMES.length);
+            tries++;
+          }
+          if (b === t) b = (t + 1) % NAMES.length;
+        }
+        return [t, b];
+      }
+
+      function renderTopBottom(pop) {
+        normalizeTB();
+        topNameEl.textContent = NAMES[topIdx];
+        bottomNameEl.textContent = NAMES[bottomIdx];
+        comboTB.textContent = NAMES[topIdx] + " / " + NAMES[bottomIdx];
+        if (pop) {
+          popElement(topPill, "pop");
+          popElement(bottomPill, "pop");
+        }
+      }
+
+      function renderLickOptions() {
+        if (lickOptionsList) {
+          lickOptionsList.textContent = LICK_SPOTS.join(" · ");
+        }
+      }
+
+      // Dice rendering helpers (safe DOM nodes, no innerHTML injection)
+      function renderPanties(container, opt) {
+        container.textContent = "";
+        if (opt.color) {
+          var sw = document.createElement("span");
+          sw.className = "swatch";
+          sw.style.background = opt.color;
+          container.appendChild(sw);
+        } else {
+          var ic = document.createElement("span");
+          ic.textContent = opt.icon || "🚫";
+          container.appendChild(ic);
+        }
+        var lb = document.createElement("span");
+        lb.textContent = opt.label;
+        container.appendChild(lb);
+      }
+
+      function renderAttire(container, opt) {
+        container.textContent = "";
+        var ic = document.createElement("span");
+        ic.textContent = opt.icon;
+        var lb = document.createElement("span");
+        lb.textContent = opt.label;
+        container.appendChild(ic);
+        container.appendChild(lb);
+      }
+
+      function rollDie(key, done) {
+        var el = key === "who" ? dieWho : key === "vibe" ? dieVibe : key === "panties" ? diePanties : dieAttire;
+        popElement(el, "rolling");
+        var ticks = 5;
+        var stepMs = 80;
+        var result = null;
+
+        for (var i = 1; i <= ticks; i++) {
+          (function (stepIdx) {
+            window.setTimeout(function () {
+              if (key === "who") {
+                result = pick(NAMES);
+                dieWhoVal.textContent = result;
+              } else if (key === "vibe") {
+                result = pick(VIBES);
+                dieVibeVal.textContent = result;
+              } else if (key === "panties") {
+                result = pick(PANTIES);
+                renderPanties(diePantiesVal, result);
+              } else {
+                result = pick(ATTIRE);
+                renderAttire(dieAttireVal, result);
+              }
+              if (stepIdx === ticks && typeof done === "function") {
+                done(result);
+              }
+            }, stepIdx * stepMs);
+          })(i);
+        }
+      }
+
+      // Combo Tab
+      function rollFullCombo() {
+        comboBtn.disabled = true;
+        playDiceRattle();
+        safeVibrate([15, 25, 15]);
+
+        var pair = pickDistinctTB();
+        var nextTop = pair[0];
+        var nextBot = pair[1];
+        var wPick = pick(items);
+        var whoPick = pick(NAMES);
+        var vibePick = pick(VIBES);
+        var pantiesPick = pick(PANTIES);
+        var attirePick = pick(ATTIRE);
+
+        topIdx = nextTop;
+        bottomIdx = nextBot;
+        renderTopBottom(true);
+
+        // Sync dice faces too
+        dieWhoVal.textContent = whoPick;
+        dieVibeVal.textContent = vibePick;
+        renderPanties(diePantiesVal, pantiesPick);
+        renderAttire(dieAttireVal, attirePick);
+
+        // Sync wheel winner display
+        wheelResultEl.textContent = wPick;
+
+        var steps = [
+          function () {
+            comboWheel.textContent = wPick;
+            popElement(comboRowWheel, "pop");
+            playTick(1.0);
+          },
+          function () {
+            comboTB.textContent = NAMES[nextTop] + " / " + NAMES[nextBot];
+            popElement(comboRowTB, "pop");
+            playTick(1.1);
+          },
+          function () {
+            comboWhoVibe.textContent = whoPick + " • " + vibePick;
+            popElement(comboRowWhoVibe, "pop");
+            playTick(1.2);
+          },
+          function () {
+            renderPanties(comboPanties, pantiesPick);
+            popElement(comboRowPanties, "pop");
+            playTick(1.3);
+          },
+          function () {
+            renderAttire(comboAttire, attirePick);
+            popElement(comboRowAttire, "pop");
+            playWinChime();
+            safeVibrate([30, 40, 60]);
+            flashCelebration();
+            burstConfetti(cWidth * 0.3, cHeight * 0.38, 45);
+            burstConfetti(cWidth * 0.7, cHeight * 0.38, 45);
+            comboBtn.disabled = false;
+          }
+        ];
+
+        steps.forEach(function (fn, idx) {
+          window.setTimeout(fn, (idx + 1) * 190);
+        });
+      }
+
+      // Edit Tab (supports Wheel + all Dice lists)
+      var EDIT_META = {
+        wheel: { name: "Wheel", placeholder: "Add a position or dare..." },
+        who: { name: "Who", placeholder: "Add a name (e.g. Alex)..." },
+        vibe: { name: "Vibe", placeholder: "Add a vibe..." },
+        panties: { name: "Panties", placeholder: "Add a color or style..." },
+        attire: { name: "Attire", placeholder: "Add an attire option..." },
+        lick: { name: "Lick", placeholder: "Add a body spot..." }
+      };
+
+      function getActiveArray() {
+        if (activeEditList === "who") return NAMES;
+        if (activeEditList === "vibe") return VIBES;
+        if (activeEditList === "panties") return PANTIES;
+        if (activeEditList === "attire") return ATTIRE;
+        if (activeEditList === "lick") return LICK_SPOTS;
+        return items;
+      }
+
+      function pickDistinctPartner(excludeName) {
+        if (NAMES.length < 2) return NAMES[0] || "Andrey";
+        var others = NAMES.filter(function (n) { return n !== excludeName; });
+        if (others.length === 0) return NAMES[0];
+        return pick(others);
+      }
+
+      function updateLickBannerTextOnly() {
+        if (!lickResultVal || !dieLickWhoVal || !dieLickSpotVal || !dieLickToVal) return;
+        var who = dieLickWhoVal.textContent || "Brittney";
+        var spot = dieLickSpotVal.textContent || "Neck";
+        var to = dieLickToVal.textContent || pickDistinctPartner(who);
+        lickResultVal.textContent = who + " will do " + spot + " to " + to;
+      }
+
+      function persistAndSyncActive() {
+        if (activeEditList === "wheel") {
+          saveItems();
+          winSliceIndex = -1;
+          drawWheel(performance.now());
+        } else if (activeEditList === "who") {
+          saveKey(DICE_STORAGE.who, NAMES);
+          renderTopBottom(false);
+          if (NAMES.indexOf(dieWhoVal.textContent) === -1) dieWhoVal.textContent = NAMES[0];
+          if (NAMES.indexOf(dieLickWhoVal.textContent) === -1) dieLickWhoVal.textContent = NAMES[0];
+          if (NAMES.indexOf(dieLickToVal.textContent) === -1 || (NAMES.length >= 2 && dieLickToVal.textContent === dieLickWhoVal.textContent)) {
+            dieLickToVal.textContent = pickDistinctPartner(dieLickWhoVal.textContent);
+          }
+          updateLickBannerTextOnly();
+        } else if (activeEditList === "vibe") {
+          saveKey(DICE_STORAGE.vibe, VIBES);
+          if (VIBES.indexOf(dieVibeVal.textContent) === -1) dieVibeVal.textContent = VIBES[0];
+        } else if (activeEditList === "panties") {
+          saveKey(DICE_STORAGE.panties, PANTIES);
+          renderPanties(diePantiesVal, PANTIES[0]);
+        } else if (activeEditList === "attire") {
+          saveKey(DICE_STORAGE.attire, ATTIRE);
+          renderAttire(dieAttireVal, ATTIRE[0]);
+        } else if (activeEditList === "lick") {
+          saveKey(DICE_STORAGE.lick, LICK_SPOTS);
+          renderLickOptions();
+          if (LICK_SPOTS.indexOf(dieLickSpotVal.textContent) === -1) dieLickSpotVal.textContent = LICK_SPOTS[0];
+          updateLickBannerTextOnly();
+        }
+      }
+
+      function showEditNote(msg) {
+        if (!editNoteEl) return;
+        editNoteEl.textContent = msg;
+        if (noteTimer) window.clearTimeout(noteTimer);
+        noteTimer = window.setTimeout(function () {
+          editNoteEl.textContent = "";
+        }, 2800);
+      }
+
+      function updateEditControls() {
+        var meta = EDIT_META[activeEditList] || EDIT_META.wheel;
+        newItemInput.placeholder = meta.placeholder;
+        editExtraPanties.classList.toggle("show", activeEditList === "panties");
+        editExtraAttire.classList.toggle("show", activeEditList === "attire");
+        confirmReset = false;
+        if (confirmResetTimer) window.clearTimeout(confirmResetTimer);
+        resetItemsBtn.textContent = "Reset " + meta.name + " Defaults";
+      }
+
+      function renderItemList() {
+        var arr = getActiveArray();
+        itemListEl.textContent = "";
+        itemCountEl.textContent = arr.length + " items";
+
+        arr.forEach(function (entry, idx) {
+          var row = document.createElement("div");
+          row.className = "item-row";
+
+          var labelWrap = document.createElement("span");
+          labelWrap.className = "item-label";
+
+          if (activeEditList === "panties") {
+            if (entry.color) {
+              var sw = document.createElement("span");
+              sw.className = "swatch";
+              sw.style.background = entry.color;
+              labelWrap.appendChild(sw);
+            } else {
+              var pic = document.createElement("span");
+              pic.textContent = entry.icon || "🚫";
+              labelWrap.appendChild(pic);
+            }
+            var pt = document.createElement("span");
+            pt.textContent = entry.label;
+            labelWrap.appendChild(pt);
+          } else if (activeEditList === "attire") {
+            var aic = document.createElement("span");
+            aic.textContent = entry.icon || "✨";
+            labelWrap.appendChild(aic);
+            var at = document.createElement("span");
+            at.textContent = entry.label;
+            labelWrap.appendChild(at);
+          } else {
+            labelWrap.textContent = entry;
+          }
+
+          var displayName = typeof entry === "string" ? entry : entry.label;
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "del-btn";
+          btn.textContent = "✕";
+          btn.disabled = arr.length <= 2;
+          btn.setAttribute("aria-label", "Delete " + displayName);
+          btn.addEventListener("click", function () {
+            if (arr.length <= 2) {
+              showEditNote("Keep at least 2 items");
+              return;
+            }
+            arr.splice(idx, 1);
+            persistAndSyncActive();
+            renderItemList();
+            playPop(320);
+            safeVibrate(12);
+          });
+
+          row.appendChild(labelWrap);
+          row.appendChild(btn);
+          itemListEl.appendChild(row);
+        });
+      }
+
+      function addNewItem() {
+        var val = (newItemInput.value || "").trim().slice(0, 36);
+        if (!val) return;
+        var arr = getActiveArray();
+
+        if (activeEditList === "panties") {
+          var noSwatch = newPantyNone.checked;
+          arr.push({
+            label: val,
+            color: noSwatch ? null : (newPantyColor.value || "#ff5ea8"),
+            icon: noSwatch ? "🚫" : ""
+          });
+        } else if (activeEditList === "attire") {
+          var ic = (newAttireIcon.value || "").trim() || "✨";
+          arr.push({ label: val, icon: ic });
+        } else {
+          arr.push(val);
+        }
+
+        newItemInput.value = "";
+        persistAndSyncActive();
+        renderItemList();
+        playPop(560);
+        safeVibrate(12);
+        showEditNote("Added to " + EDIT_META[activeEditList].name);
+      }
+
+      function resetActiveList() {
+        if (activeEditList === "wheel") {
+          items = DEFAULT_ITEMS.slice();
+        } else if (activeEditList === "who") {
+          NAMES = DEFAULT_NAMES.slice();
+          topIdx = NAMES.length > 1 ? 1 : 0;
+          bottomIdx = topIdx === 1 ? 0 : 1;
+        } else if (activeEditList === "vibe") {
+          VIBES = DEFAULT_VIBES.slice();
+        } else if (activeEditList === "panties") {
+          PANTIES = cloneObjList(DEFAULT_PANTIES);
+        } else if (activeEditList === "attire") {
+          ATTIRE = cloneObjList(DEFAULT_ATTIRE);
+        } else if (activeEditList === "lick") {
+          LICK_SPOTS = DEFAULT_LICK_SPOTS.slice();
+        }
+        persistAndSyncActive();
+        renderItemList();
+      }
+
+      // Init everything safely inside DOMContentLoaded
+      document.addEventListener("DOMContentLoaded", function () {
+        bokehLayer = document.getElementById("bokehLayer");
+        canvas = document.getElementById("wheelCanvas");
+        ctx = canvas ? canvas.getContext("2d") : null;
+        confettiCanvas = document.getElementById("confettiCanvas");
+        cCtx = confettiCanvas ? confettiCanvas.getContext("2d") : null;
+        pointerEl = document.getElementById("wheelPointer");
+        wheelGlow = document.getElementById("wheelGlow");
+
+        muteBtn = document.getElementById("muteBtn");
+        topPill = document.getElementById("topPill");
+        bottomPill = document.getElementById("bottomPill");
+        topNameEl = document.getElementById("topName");
+        bottomNameEl = document.getElementById("bottomName");
+
+        hubSpinBtn = document.getElementById("hubSpinBtn");
+        spinBtn = document.getElementById("spinBtn");
+        wheelResultEl = document.getElementById("wheelResult");
+        resultBanner = document.getElementById("resultBanner");
+
+        dieWho = document.getElementById("dieWho");
+        dieVibe = document.getElementById("dieVibe");
+        diePanties = document.getElementById("diePanties");
+        dieAttire = document.getElementById("dieAttire");
+        dieWhoVal = document.getElementById("dieWhoVal");
+        dieVibeVal = document.getElementById("dieVibeVal");
+        diePantiesVal = document.getElementById("diePantiesVal");
+        dieAttireVal = document.getElementById("dieAttireVal");
+        rollAllBtn = document.getElementById("rollAllBtn");
+
+        dieLickWho = document.getElementById("dieLickWho");
+        dieLickSpot = document.getElementById("dieLickSpot");
+        dieLickTo = document.getElementById("dieLickTo");
+        dieLickWhoVal = document.getElementById("dieLickWhoVal");
+        dieLickSpotVal = document.getElementById("dieLickSpotVal");
+        dieLickToVal = document.getElementById("dieLickToVal");
+        rollLickBtn = document.getElementById("rollLickBtn");
+        lickResultBanner = document.getElementById("lickResultBanner");
+        lickResultVal = document.getElementById("lickResultVal");
+        lickOptionsList = document.getElementById("lickOptionsList");
+
+        comboBtn = document.getElementById("comboBtn");
+        comboWheel = document.getElementById("comboWheel");
+        comboTB = document.getElementById("comboTB");
+        comboWhoVibe = document.getElementById("comboWhoVibe");
+        comboPanties = document.getElementById("comboPanties");
+        comboAttire = document.getElementById("comboAttire");
+        comboRowWheel = document.getElementById("comboRowWheel");
+        comboRowTB = document.getElementById("comboRowTB");
+        comboRowWhoVibe = document.getElementById("comboRowWhoVibe");
+        comboRowPanties = document.getElementById("comboRowPanties");
+        comboRowAttire = document.getElementById("comboRowAttire");
+
+        newItemInput = document.getElementById("newItemInput");
+        addItemBtn = document.getElementById("addItemBtn");
+        itemListEl = document.getElementById("itemList");
+        itemCountEl = document.getElementById("itemCount");
+        editNoteEl = document.getElementById("editNote");
+        resetItemsBtn = document.getElementById("resetItemsBtn");
+        editExtraPanties = document.getElementById("editExtraPanties");
+        editExtraAttire = document.getElementById("editExtraAttire");
+        newPantyColor = document.getElementById("newPantyColor");
+        newPantyNone = document.getElementById("newPantyNone");
+        newAttireIcon = document.getElementById("newAttireIcon");
+
+        // Setup canvases & initial render (synced with saved custom lists)
+        resizeConfetti();
+        window.addEventListener("resize", resizeConfetti);
+        dieWhoVal.textContent = NAMES[Math.min(1, NAMES.length - 1)];
+        dieVibeVal.textContent = VIBES[0];
+        renderPanties(diePantiesVal, PANTIES[Math.min(3, PANTIES.length - 1)]);
+        renderAttire(dieAttireVal, ATTIRE[Math.min(1, ATTIRE.length - 1)]);
+        dieLickWhoVal.textContent = NAMES[Math.min(1, NAMES.length - 1)];
+        dieLickToVal.textContent = pickDistinctPartner(dieLickWhoVal.textContent);
+        dieLickSpotVal.textContent = LICK_SPOTS[0];
+        updateLickBannerTextOnly();
+        renderLickOptions();
+        renderTopBottom(false);
+        updateEditControls();
+        renderItemList();
+        drawWheel(performance.now());
+        requestAnimationFrame(mainLoop);
+
+        // Mute Toggle (synced across header and title screen)
+        var titleScreen = document.getElementById("titleScreen");
+        titleScreenEl = titleScreen;
+        slimeCanvas = document.getElementById("titleSlimeCanvas");
+        if (slimeCanvas && slimeCanvas.getContext) {
+          slimeCtx = slimeCanvas.getContext("2d");
+          drawTitleSlime(performance.now());
+        }
+        var titleStartBtn = document.getElementById("titleStartBtn");
+        var titleMuteBtn = document.getElementById("titleMuteBtn");
+        var showTitleBtn = document.getElementById("showTitleBtn");
+        var tabBtns = document.querySelectorAll(".tab-btn");
+        var views = document.querySelectorAll(".view");
+
+        function switchTab(targetId) {
+          tabBtns.forEach(function (b) {
+            var active = b.getAttribute("data-tab") === targetId;
+            b.classList.toggle("active", active);
+            b.setAttribute("aria-selected", active ? "true" : "false");
+          });
+          views.forEach(function (v) {
+            v.classList.toggle("active", v.id === targetId);
+          });
+        }
+
+        function syncMuteUI() {
+          var label = muted ? "🔇 Off" : "🔊 On";
+          muteBtn.textContent = label;
+          if (titleMuteBtn) titleMuteBtn.textContent = label;
+        }
+
+        function toggleMute() {
+          muted = !muted;
+          syncMuteUI();
+          if (!muted) playPop(520);
+          safeVibrate(10);
+        }
+
+        muteBtn.addEventListener("click", toggleMute);
+        if (titleMuteBtn) titleMuteBtn.addEventListener("click", toggleMute);
+
+        function enterApp(targetTab) {
+          if (targetTab) switchTab(targetTab);
+          if (titleScreen) titleScreen.classList.add("hidden");
+          playWinChime();
+          safeVibrate([16, 22, 16]);
+          flashCelebration();
+          burstConfetti(cWidth * 0.5, cHeight * 0.55, 76);
+        }
+
+        if (titleStartBtn) {
+          titleStartBtn.addEventListener("click", function () {
+            enterApp("wheelView");
+          });
+        }
+
+        document.querySelectorAll(".title-quick-btn").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            enterApp(btn.getAttribute("data-jump") || "wheelView");
+          });
+        });
+
+        if (showTitleBtn && titleScreen) {
+          showTitleBtn.addEventListener("click", function () {
+            titleScreen.classList.remove("hidden");
+            playPop(480);
+            safeVibrate(10);
+          });
+        }
+
+        // Tabs
+        tabBtns.forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            switchTab(btn.getAttribute("data-tab"));
+            playPop(460);
+            safeVibrate(8);
+          });
+        });
+
+        // Top & Bottom actions
+        document.getElementById("swapTbBtn").addEventListener("click", function () {
+          var tmp = topIdx;
+          topIdx = bottomIdx;
+          bottomIdx = tmp;
+          renderTopBottom(true);
+          playPop(540);
+          safeVibrate(18);
+          var r = topPill.getBoundingClientRect();
+          burstConfetti(r.right, r.top + r.height / 2, 20);
+        });
+
+        document.getElementById("randTbBtn").addEventListener("click", function () {
+          var pair = pickDistinctTB();
+          topIdx = pair[0];
+          bottomIdx = pair[1];
+          renderTopBottom(true);
+          playDiceRattle();
+          safeVibrate([15, 20, 15]);
+          var r = bottomPill.getBoundingClientRect();
+          burstConfetti(r.left, r.top + r.height / 2, 26);
+        });
+
+        // Wheel spin triggers
+        hubSpinBtn.addEventListener("click", spinWheel);
+        spinBtn.addEventListener("click", spinWheel);
+        canvas.addEventListener("click", spinWheel);
+
+        // Single die tap-to-re-roll (+ keyboard Enter/Space)
+        [
+          { el: dieWho, key: "who" },
+          { el: dieVibe, key: "vibe" },
+          { el: diePanties, key: "panties" },
+          { el: dieAttire, key: "attire" }
+        ].forEach(function (d) {
+          function trigger() {
+            playDiceRattle();
+            safeVibrate(18);
+            var r = d.el.getBoundingClientRect();
+            rollDie(d.key, function () {
+              playPop(520);
+              burstConfetti(r.left + r.width / 2, r.top + r.height / 2, 24);
+            });
+          }
+          d.el.addEventListener("click", trigger);
+          d.el.addEventListener("keydown", function (e) {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              trigger();
+            }
+          });
+        });
+
+        // Roll All Dice
+        rollAllBtn.addEventListener("click", function () {
+          playDiceRattle();
+          safeVibrate([18, 28, 18]);
+          var keys = ["who", "vibe", "panties", "attire"];
+          var finished = 0;
+          keys.forEach(function (k, idx) {
+            window.setTimeout(function () {
+              rollDie(k, function () {
+                playTick(0.95 + idx * 0.14);
+                finished++;
+                if (finished === keys.length) {
+                  playWinChime();
+                  flashCelebration();
+                  burstConfetti(cWidth * 0.5, cHeight * 0.42, 68);
+                }
+              });
+            }, idx * 80);
+          });
+        });
+
+        // Lick Dice helper & listeners
+        function updateLickBanner() {
+          updateLickBannerTextOnly();
+          popElement(lickResultBanner, "win");
+        }
+
+        function rollLickDie(key, done) {
+          if (key === "to") {
+            popElement(dieLickTo, "rolling");
+            popElement(dieLickWho, "rolling");
+            var prevWho = dieLickWhoVal.textContent || NAMES[0];
+            var prevTo = dieLickToVal.textContent || pickDistinctPartner(prevWho);
+            window.setTimeout(function () {
+              if (NAMES.length === 2) {
+                dieLickWhoVal.textContent = prevTo;
+                dieLickToVal.textContent = prevWho;
+              } else {
+                dieLickToVal.textContent = pickDistinctPartner(prevWho);
+              }
+              if (typeof done === "function") done(dieLickToVal.textContent);
+            }, 260);
+            return;
+          }
+          var el = key === "who" ? dieLickWho : dieLickSpot;
+          var valEl = key === "who" ? dieLickWhoVal : dieLickSpotVal;
+          var pool = key === "who" ? NAMES : LICK_SPOTS;
+          popElement(el, "rolling");
+          var ticks = 6;
+          var stepMs = 75;
+          var picked = null;
+          for (var i = 1; i <= ticks; i++) {
+            (function (stepIdx) {
+              window.setTimeout(function () {
+                picked = pick(pool);
+                valEl.textContent = picked;
+                if (key === "who" && NAMES.length >= 2) {
+                  dieLickToVal.textContent = pickDistinctPartner(picked);
+                }
+                if (stepIdx === ticks && typeof done === "function") {
+                  done(picked);
+                }
+              }, stepIdx * stepMs);
+            })(i);
+          }
+        }
+
+        [
+          { el: dieLickWho, key: "who" },
+          { el: dieLickSpot, key: "spot" },
+          { el: dieLickTo, key: "to" }
+        ].forEach(function (d) {
+          function triggerLick() {
+            playDiceRattle();
+            safeVibrate(18);
+            var r = d.el.getBoundingClientRect();
+            rollLickDie(d.key, function () {
+              playPop(540);
+              updateLickBanner();
+              burstConfetti(r.left + r.width / 2, r.top + r.height / 2, 28);
+            });
+          }
+          d.el.addEventListener("click", triggerLick);
+          d.el.addEventListener("keydown", function (e) {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              triggerLick();
+            }
+          });
+        });
+
+        rollLickBtn.addEventListener("click", function () {
+          playDiceRattle();
+          safeVibrate([18, 28, 18]);
+          rollLickBtn.disabled = true;
+          var finished = 0;
+          ["who", "spot"].forEach(function (k, idx) {
+            window.setTimeout(function () {
+              rollLickDie(k, function () {
+                playTick(1.0 + idx * 0.18);
+                finished++;
+                if (finished === 2) {
+                  if (NAMES.length >= 2 && dieLickToVal.textContent === dieLickWhoVal.textContent) {
+                    dieLickToVal.textContent = pickDistinctPartner(dieLickWhoVal.textContent);
+                  }
+                  rollLickBtn.disabled = false;
+                  updateLickBanner();
+                  playWinChime();
+                  flashCelebration();
+                  burstConfetti(cWidth * 0.5, cHeight * 0.44, 72);
+                }
+              });
+            }, idx * 90);
+          });
+        });
+
+        // Full Combo
+        comboBtn.addEventListener("click", rollFullCombo);
+
+        // Edit tab list selector pills
+        var editPills = document.querySelectorAll(".edit-pill");
+        editPills.forEach(function (pill) {
+          pill.addEventListener("click", function () {
+            activeEditList = pill.getAttribute("data-list") || "wheel";
+            editPills.forEach(function (p) {
+              var active = p === pill;
+              p.classList.toggle("active", active);
+              p.setAttribute("aria-selected", active ? "true" : "false");
+            });
+            updateEditControls();
+            renderItemList();
+            playPop(500);
+            safeVibrate(8);
+          });
+        });
+
+        // Edit tab actions
+        addItemBtn.addEventListener("click", addNewItem);
+        newItemInput.addEventListener("keydown", function (e) {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            addNewItem();
+          }
+        });
+
+        resetItemsBtn.addEventListener("click", function () {
+          var meta = EDIT_META[activeEditList] || EDIT_META.wheel;
+          if (!confirmReset) {
+            confirmReset = true;
+            resetItemsBtn.textContent = "Tap again to confirm reset";
+            if (confirmResetTimer) window.clearTimeout(confirmResetTimer);
+            confirmResetTimer = window.setTimeout(function () {
+              confirmReset = false;
+              resetItemsBtn.textContent = "Reset " + meta.name + " Defaults";
+            }, 3400);
+            return;
+          }
+          confirmReset = false;
+          if (confirmResetTimer) window.clearTimeout(confirmResetTimer);
+          resetItemsBtn.textContent = "Reset " + meta.name + " Defaults";
+          resetActiveList();
+          playPop(460);
+          safeVibrate(20);
+          showEditNote(meta.name + " defaults restored");
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

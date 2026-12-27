@@ -1,0 +1,6 @@
+{
+  "name": "idtapthat",
+  "description": "A vibrant, ultra-animated interactive tap playground featuring luminous bokeh visuals, reactive synth chimes, mood palettes, Spark Rush blitz mode, and Rhythm Pulse.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
